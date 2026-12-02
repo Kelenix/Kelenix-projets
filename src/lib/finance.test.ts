@@ -12,12 +12,14 @@ import {
   forecast,
   goalProgress,
   isValidRule,
+  monthSavings,
   monthSummary,
   parseAmount,
   pendingRecurring,
   portfolio,
   replacedRules,
   ruleFor,
+  unspentBudgets,
   type FinanceData,
   type RuleRow,
   type RuleScope,
@@ -221,6 +223,71 @@ describe("stabilité, croissance, récurrences, objectifs", () => {
     data.savings = [{ id: "1", kind: "deposit", amount_cents: 50000, occurred_on: "2026-03-01", note: null }]
     const goal = { id: "g", name: "Réserve", target_cents: 100000, current_cents: 0, linked: "stability", due_date: null }
     expect(goalProgress(goal, data)).toEqual({ current: 50000, percent: 50, reached: false })
+  })
+})
+
+describe("épargne du mois (ADR-028)", () => {
+  const deposit = (id: string, kind: string, amount: number, date: string) => ({ id, kind, amount_cents: amount, occurred_on: date, note: null })
+
+  it("le budget non dépensé est économisé ; le budget Stabilité compte dans le fonds d'urgence dès réception du revenu", () => {
+    const data = empty()
+    data.rules = [{ month: ALL_MONTHS, scope: "from", growth: 20, stability: 20, essentials: 45, reward: 15 }]
+    data.incomes = [income(100000, "2026-12-01")]
+    data.expenses = [expense(40000, "2026-12-02", "essentials"), expense(10000, "2026-12-02", "reward")]
+    expect(monthSavings(monthSummary("2026-12-01", data))).toEqual({
+      saved: { growth: 20000, stability: 20000, essentials: 5000, reward: 5000 },
+      total: 50000,
+      rate: 50,
+    })
+    expect(emergencyBalance(data)).toBe(20000)
+    expect(emergencyBalance(data, "2026-11-01")).toBe(0)
+    // Le budget Croissance non dépensé reste « à investir », jamais compté comme investi.
+    expect(unspentBudgets(data)()).toEqual({ stability: 20000, growth: 20000 })
+    expect(portfolio(data).net).toBe(0)
+  })
+
+  it("un dépassement réduit l'épargne du mois", () => {
+    const data = empty()
+    data.incomes = [income(100000, "2026-04-02")]
+    data.expenses = [expense(60000, "2026-04-03", "essentials"), expense(4000, "2026-04-04", "reward")]
+    expect(monthSavings(monthSummary("2026-04-01", data))).toEqual({
+      saved: { growth: 25000, stability: 15000, essentials: -10000, reward: 6000 },
+      total: 36000,
+      rate: 36,
+    })
+    expect(monthSavings(monthSummary("2026-05-01", data))).toMatchObject({ total: 0, rate: null })
+  })
+
+  it("versements et investissements puisent d'abord dans le budget non versé : aucun double comptage", () => {
+    const data = empty()
+    data.incomes = [income(100000, "2026-01-05"), income(100000, "2026-02-05")]
+    data.savings = [
+      deposit("1", "deposit", 30000, "2026-02-10"), // janvier et février versés en une fois
+      deposit("2", "deposit", 50000, "2026-03-10"), // argent venu d'ailleurs : s'ajoute
+      deposit("3", "withdrawal", 10000, "2026-03-20"),
+    ]
+    data.assets = [{ id: "a", name: "ETF", asset_type: "etf" }]
+    data.investments = [{ id: "i", asset_id: "a", kind: "contribution", amount_cents: 40000, fees_cents: 0, occurred_on: "2026-02-15", note: null }]
+    expect(emergencyBalance(data, "2026-01-01")).toBe(15000)
+    expect(emergencyBalance(data, "2026-02-01")).toBe(30000)
+    expect(emergencyBalance(data)).toBe(70000)
+    const unspent = unspentBudgets(data)
+    expect(unspent("2025-12-01")).toEqual({ stability: 0, growth: 0 })
+    expect(unspent("2026-01-01")).toEqual({ stability: 15000, growth: 25000 })
+    expect(unspent("2026-02-01")).toEqual({ stability: 0, growth: 10000 })
+    expect(unspent("2026-06-01")).toEqual({ stability: 0, growth: 10000 })
+    expect(portfolio(data).net).toBe(40000)
+  })
+
+  it("un reste transféré vers Stabilité rejoint le fonds d'urgence ; vers Croissance, il est à investir", () => {
+    const data = empty()
+    data.incomes = [income(100000, "2026-04-02")]
+    data.transfers = [
+      { id: "1", month: "2026-04-01", from_category: "essentials", action: "stability", amount_cents: 5000, note: null, created_at: "" },
+      { id: "2", month: "2026-04-01", from_category: "stability", action: "growth", amount_cents: 2000, note: null, created_at: "" },
+    ]
+    expect(emergencyBalance(data)).toBe(15000 + 5000 - 2000)
+    expect(unspentBudgets(data)().growth).toBe(25000 + 2000)
   })
 })
 

@@ -136,7 +136,29 @@ export function ExpensesStacked({ rows }: { rows: ({ month: string } & Record<Ca
 }
 
 /**
- * 5 — Prévisions : revenus réels (trait plein) puis prévus (pointillés), dépenses prévues et
+ * 5 — Économisé chaque mois (ADR-028), par enveloppe : barres empilées au-dessus de zéro, dépassements
+ * en dessous ; courbe du total. Un mois sans opération reste vide.
+ */
+export function SavingsStacked({ rows }: { rows: ({ month: string; total: number | null } & Record<Category, number | null>)[] }) {
+  return (
+    <Frame label="Montant économisé chaque mois, par enveloppe">
+      <ComposedChart data={rows} stackOffset="sign" margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        {GRID}
+        <XAxis dataKey="month" tickFormatter={tickMonth} {...AXIS} />
+        <YAxis tickFormatter={compact} width={44} {...AXIS} />
+        <Tooltip content={ChartTooltip} cursor={{ fill: "var(--muted)" }} />
+        <Legend wrapperStyle={{ fontSize: 12 }} />
+        {CATEGORIES.map((c) => (
+          <Bar key={c} dataKey={c} name={CATEGORY_LABELS[c]} stackId="saved" fill={CATEGORY_COLOR[c]} isAnimationActive={false} />
+        ))}
+        <Line dataKey="total" name="Total économisé" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
+      </ComposedChart>
+    </Frame>
+  )
+}
+
+/**
+ * 6 — Prévisions : revenus réels (trait plein) puis prévus (pointillés), dépenses prévues et
  * solde cumulé projeté. Les estimations par moyenne historique sont signalées dans l'info-bulle.
  */
 export function ForecastChart({
