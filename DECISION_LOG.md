@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-027 — Avis de sécurité de l'outillage de développement
+
+- **Date** : 2026-12-02
+- **Statut** : Accepté (complète ADR-026)
+- **Décideur** : Claude, à la demande de l'utilisateur (rôle : security-engineer)
+- **Contexte** : Après ADR-026, `pnpm audit` signalait encore `cross-spawn` 7.0.6 (critique, GHSA-ghv9-86vm-4v8m, via `eslint` et `execa`) et `minimatch` 10.2.6 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, via typescript-eslint et `shadcn` → `ts-morph`). Uniquement des outils de développement, absents de l'image de production.
+- **Décision** : plus petites versions corrigées, toutes dans les plages déjà déclarées : `cross-spawn` 7.1.2 ; typescript-eslint 8.72.1 → **8.73.0** (passe à minimatch 11) ; `shadcn` 4.23.0 → **4.23.1** (`ts-morph` 28, donc `@ts-morph/common` 0.29.1 avec minimatch 11). `package.json` inchangé ; le lockfile ne touche que ces paquets. Méthode : `overrides` temporaires le temps d'un `pnpm install`, puis retirés (aucun override permanent).
+- **Alternatives écartées** : `pnpm update <paquet>` (remonte aussi rolldown, postcss…) ; `overrides` permanents dans `pnpm-workspace.yaml` (bloqueraient les futures mises à jour).
+- **Conséquences** : `pnpm audit` : aucune vulnérabilité connue. `shadcn/tailwind.css` (importé par `globals.css`) est identique entre 4.23.0 et 4.23.1.
+- **Impact** : sécurité (outillage)
+
+---
+
 ## ADR-026 — Next.js 16.4.4 → 16.4.5 (correctifs de sécurité)
 
 - **Date** : 2026-12-02
@@ -13,7 +26,7 @@
 - **Contexte** : `next build` s'arrêtait avec `SecurityFatalError` et le serveur de dev signalait 16.4.4 comme vulnérable. 16.4.4 est concerné par 7 avis « moderate » publiés le 2026-11-03 (GHSA-mfr8-8qww-v76h, -vc7v-qv4w-wrv8, -vvgp-ww4w-46vf, -rhh4-g77r-r9qj, -pc58-hwjq-p385, -7qx7-33qx-rqx2, -f3mh-rxg3-f5g2), tous corrigés en 16.4.5.
 - **Décision** : `next` et `eslint-config-next` épinglés en **16.4.5**, la release de sécurité. Lockfile limité aux paquets Next.js (`next`, `eslint-config-next`, `@next/env`, `@next/eslint-plugin-next`, `@next/swc-*`) : les autres dépendances gardent leur version verrouillée.
 - **Alternatives écartées** : 16.4.6 (backport sans correctif de sécurité, qui change le comportement : compression automatique des réponses des route handlers) ; `pnpm up` seul (il remontait aussi sharp, typescript-eslint, rolldown, Babel…).
-- **Conséquences** : `pnpm audit` ne signale plus rien sur `next`. Restent des avis sur l'outillage de développement (`cross-spawn` via `eslint`, `minimatch` via `eslint-config-next`), absents de l'image de production, à traiter à part.
+- **Conséquences** : `pnpm audit` ne signale plus rien sur `next`. Restent des avis sur l'outillage de développement (`cross-spawn` via `eslint`, `minimatch` via `eslint-config-next`), absents de l'image de production, traités dans ADR-027.
 - **Impact** : sécurité
 
 ---
