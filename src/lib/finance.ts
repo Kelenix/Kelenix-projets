@@ -47,11 +47,24 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   essentials: "Essentiels",
   reward: "Récompense",
 }
-export const CATEGORY_HINTS: Record<Category, string> = {
-  growth: "Investissements, actions, ETF, projets, actifs productifs",
-  stability: "Fonds d'urgence, épargne de précaution, imprévus",
-  essentials: "Loyer, courses, transport, énergie, Internet, téléphone, santé",
-  reward: "Restaurants, voyages, loisirs, shopping",
+/** Légende des enveloppes : à quoi sert chacune, avec des exemples de dépenses. */
+export const CATEGORY_INFO: Record<Category, { purpose: string; examples: string }> = {
+  growth: {
+    purpose: "Faire grandir votre patrimoine. Compté dans vos investissements.",
+    examples: "ETF, actions, projet entrepreneurial, immobilier, formation",
+  },
+  stability: {
+    purpose: "Mettre de l'argent de côté pour les imprévus. Ajouté à votre fonds d'urgence.",
+    examples: "Fonds d'urgence, épargne de précaution",
+  },
+  essentials: {
+    purpose: "Payer l'indispensable du quotidien.",
+    examples: "Loyer, courses, transport, énergie, Internet, téléphone, santé",
+  },
+  reward: {
+    purpose: "Vous faire plaisir, sans culpabiliser.",
+    examples: "Restaurants, sorties, voyages, loisirs, shopping",
+  },
 }
 export const DEFAULT_RULE: Rule = { growth: 25, stability: 15, essentials: 50, reward: 10 }
 export const ASSET_TYPES: Record<string, string> = {
@@ -131,6 +144,22 @@ export function allocate(totalCents: number, rule: Rule): Record<Category, numbe
 const toRule = (r: Pick<RuleRow, Category>): Rule =>
   Object.fromEntries(CATEGORIES.map((c) => [c, Number(r[c])])) as Rule
 
+/** Portée d'une répartition enregistrée : tous les mois, à partir d'un mois, ou un seul mois. */
+export type RuleScope = "all" | "from" | "only"
+/** Mois d'une règle « tous les mois » : antérieur à toute opération, il couvre tous les mois. */
+export const ALL_MONTHS = "1900-01-01"
+
+/**
+ * Règles remplacées (à supprimer) quand on enregistre une répartition pour `month` : « tous les mois »
+ * remplace toutes les autres ; « à partir de » remplace celles des mois suivants et l'exception du
+ * mois ; « ce mois uniquement » ne remplace que l'exception du mois (mise à jour en place).
+ */
+export function replacedRules(rules: RuleRow[], month: string, scope: RuleScope) {
+  if (scope === "only") return []
+  if (scope === "all") return rules.filter((r) => !(r.scope === "from" && r.month === ALL_MONTHS))
+  return rules.filter((r) => (r.scope === "from" ? r.month > month : r.month >= month))
+}
+
 /** Règle d'un mois : sa répartition propre, sinon la dernière règle par défaut en vigueur, sinon 25/15/50/10. */
 export function ruleFor(month: string, rules: RuleRow[]): { rule: Rule; source: "only" | "from" | "default"; since?: string } {
   const only = rules.find((r) => r.scope === "only" && r.month === month)
@@ -163,8 +192,6 @@ export type MonthSummary = {
   consumed: Record<Category, number>
   remaining: Record<Category, number>
   expenses: number
-  savingsDeposits: number
-  investmentContributions: number
   available: number
   /** Part du budget consommée (%), `null` sans budget. */
   utilization: number | null
@@ -223,8 +250,6 @@ export function monthSummary(month: string, data: FinanceData): MonthSummary {
     consumed,
     remaining,
     expenses: sum(expenses, (e) => e.amount_cents),
-    savingsDeposits: deposits,
-    investmentContributions: contributions,
     available: totalBudget - totalConsumed,
     utilization: totalBudget > 0 ? Math.round((totalConsumed / totalBudget) * 100) : null,
   }
@@ -245,8 +270,6 @@ export function aggregate(summaries: MonthSummary[]) {
     income: sum(summaries, (s) => s.income),
     expectedIncome: sum(summaries, (s) => s.expectedIncome),
     expenses: sum(summaries, (s) => s.expenses),
-    savingsDeposits: sum(summaries, (s) => s.savingsDeposits),
-    investmentContributions: sum(summaries, (s) => s.investmentContributions),
     allocated: add("allocated"),
     budget,
     consumed,
@@ -261,14 +284,24 @@ export type PeriodSummary = ReturnType<typeof aggregate>
 export const change = (current: number, previous: number) =>
   previous === 0 ? null : Math.round(((current - previous) / Math.abs(previous)) * 100)
 
-// ─── Stabilité ──────────────────────────────────────────────────────────────
-/** Solde du fonds d'urgence à la fin du mois donné (ou à ce jour). */
-export function emergencyBalance(savings: SavingsMovement[], untilMonth?: string) {
+/** Dépenses d'une enveloppe jusqu'à la fin du mois donné (ou à ce jour). */
+const expensesOf = (data: Pick<FinanceData, "expenses">, category: Category, untilMonth?: string) => {
   const end = untilMonth ? lastDay(untilMonth) : "9999-12-31"
-  return sum(
-    savings.filter((s) => s.occurred_on < end),
+  return sum(data.expenses.filter((e) => e.category === category && e.spent_on < end), (e) => e.amount_cents)
+}
+
+// ─── Stabilité ──────────────────────────────────────────────────────────────
+/**
+ * Solde du fonds d'urgence à la fin du mois donné (ou à ce jour) : versements − retraits, plus les
+ * dépenses saisies dans l'enveloppe Stabilité (de l'argent mis de côté).
+ */
+export function emergencyBalance(data: Pick<FinanceData, "savings" | "expenses">, untilMonth?: string) {
+  const end = untilMonth ? lastDay(untilMonth) : "9999-12-31"
+  const movements = sum(
+    data.savings.filter((s) => s.occurred_on < end),
     (s) => (s.kind === "deposit" ? s.amount_cents : -s.amount_cents)
   )
+  return movements + expensesOf(data, "stability", untilMonth)
 }
 
 /** Mois de dépenses essentielles couverts : solde / moyenne des dépenses essentielles des 3 derniers mois renseignés. */
@@ -279,14 +312,15 @@ export function coverageMonths(data: FinanceData, month: string) {
     .filter((v) => v > 0)
   if (totals.length === 0) return null
   const average = sum(totals, (v) => v) / totals.length
-  return Math.round((emergencyBalance(data.savings, month) / average) * 10) / 10
+  return Math.round((emergencyBalance(data, month) / average) * 10) / 10
 }
 
 // ─── Croissance ─────────────────────────────────────────────────────────────
 /**
- * Sommes investies (versements − retraits), frais, et valeur des actifs à la fin du mois.
- * La valeur n'est connue que pour les actifs dont une valorisation est saisie : le gain ou la perte
- * n'est calculé que sur ceux-là, jamais en confondant versement et gain.
+ * Sommes investies (versements − retraits, plus les dépenses saisies dans l'enveloppe Croissance),
+ * frais, et valeur des actifs à la fin du mois. La valeur n'est connue que pour les actifs dont une
+ * valorisation est saisie : le gain ou la perte n'est calculé que sur ceux-là, jamais en confondant
+ * versement et gain.
  */
 export function portfolio(data: FinanceData, untilMonth?: string) {
   const end = untilMonth ? lastDay(untilMonth) : "9999-12-31"
@@ -303,12 +337,15 @@ export function portfolio(data: FinanceData, untilMonth?: string) {
     return { asset, contributed, withdrawn, fees, net, value, valuedOn: latest?.valued_on ?? null, gain: value === null ? null : value - net - fees }
   })
   const valued = assets.filter((a) => a.value !== null)
+  const expensed = expensesOf(data, "growth", untilMonth)
   return {
     assets,
-    contributed: sum(assets, (a) => a.contributed),
+    /** Dépenses Croissance, sans actif rattaché. */
+    expensed,
+    contributed: sum(assets, (a) => a.contributed) + expensed,
     withdrawn: sum(assets, (a) => a.withdrawn),
     fees: sum(assets, (a) => a.fees),
-    net: sum(assets, (a) => a.net),
+    net: sum(assets, (a) => a.net) + expensed,
     value: valued.length ? sum(valued, (a) => a.value!) : null,
     gain: valued.length ? sum(valued, (a) => a.gain!) : null,
     unvalued: assets.length - valued.length,
@@ -328,7 +365,7 @@ export function pendingRecurring(month: string, data: FinanceData) {
 export function goalProgress(goal: Goal, data: FinanceData) {
   const current =
     goal.linked === "stability"
-      ? emergencyBalance(data.savings)
+      ? emergencyBalance(data)
       : goal.linked === "growth"
         ? Math.max(0, portfolio(data).net)
         : goal.current_cents

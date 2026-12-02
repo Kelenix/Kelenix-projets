@@ -1,42 +1,44 @@
 "use client"
 
+import { Plus, Settings } from "lucide-react"
 import { useState } from "react"
 import { ErrorState } from "@/components/empty-state"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { currentMonth, formatMoney } from "@/lib/finance"
 import { useFinance } from "@/lib/finance-queries"
 import { AllocationTab } from "./allocation-tab"
 import { ExpensesTab } from "./expenses-tab"
-import { GoalsTab } from "./goals-tab"
-import { GrowthTab } from "./growth-tab"
+import { EntryDialogs } from "./forms"
 import { HistoryTab } from "./history-tab"
 import { IncomesTab } from "./incomes-tab"
 import { OverviewTab } from "./overview-tab"
-import { SettingsTab } from "./settings-tab"
-import { StabilityTab } from "./stability-tab"
-import { FinanceProvider, MonthNavigator } from "./ui"
+import { SavingsTab } from "./savings-tab"
+import { SettingsDialog } from "./settings-dialog"
+import { FinanceProvider, MonthNavigator, type EditTarget } from "./ui"
 
+/** Onglets dans l'ordre d'utilisation : voir, répartir, saisir les revenus puis les dépenses, suivre. */
 const TABS = [
   { value: "overview", label: "Vue d'ensemble", Content: OverviewTab },
+  { value: "allocation", label: "Répartition", Content: AllocationTab },
   { value: "incomes", label: "Revenus", Content: IncomesTab },
   { value: "expenses", label: "Dépenses", Content: ExpensesTab },
-  { value: "allocation", label: "Répartition", Content: AllocationTab },
-  { value: "growth", label: "Croissance", Content: GrowthTab },
-  { value: "stability", label: "Stabilité", Content: StabilityTab },
-  { value: "goals", label: "Objectifs", Content: GoalsTab },
-  { value: "history", label: "Historique et rapports", Content: HistoryTab },
-  { value: "settings", label: "Paramètres", Content: SettingsTab },
+  { value: "savings", label: "Épargne et investissements", Content: SavingsTab },
+  { value: "history", label: "Historique", Content: HistoryTab },
 ] as const
 
 /**
  * Espace financier personnel (administrateurs) : données privées, chargées une fois et partagées
- * par tous les onglets ; le mois affiché est commun à tous.
+ * par tous les onglets ; le mois affiché est commun à tous. Toute saisie recalcule aussitôt
+ * l'ensemble des onglets. Les ajouts de revenu et de dépense se font depuis un seul endroit.
  */
 export function FinanceSection() {
   const query = useFinance()
   const [tab, setTab] = useState<string>("overview")
   const [month, setMonth] = useState(currentMonth)
+  const [entry, setEntry] = useState<EditTarget | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (query.isError) return <ErrorState onRetry={() => query.refetch()} />
   if (query.isPending)
@@ -62,12 +64,13 @@ export function FinanceSection() {
         setMonth,
         money: (cents, signed) => formatMoney(cents, settings.currency, { signed }),
         openTab: setTab,
+        edit: setEntry,
       }}
     >
       <Tabs value={tab} onValueChange={setTab} className="gap-5">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Défilement horizontal seulement (mobile) : pas de barre verticale parasite. */}
-          <div className="-mx-4 overflow-x-auto overflow-y-hidden px-4 py-0.5 md:mx-0 md:px-0">
+          <div className="-mx-4 max-w-[calc(100%+2rem)] overflow-x-auto overflow-y-hidden px-4 py-0.5 md:mx-0 md:max-w-full md:px-0">
             <TabsList aria-label="Rubriques de l'espace financier" className="w-max">
               {TABS.map((t) => (
                 <TabsTrigger key={t.value} value={t.value}>
@@ -76,7 +79,20 @@ export function FinanceSection() {
               ))}
             </TabsList>
           </div>
-          <MonthNavigator />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
+              <MonthNavigator />
+              <Button variant="ghost" size="icon-sm" aria-label="Paramètres des finances" onClick={() => setSettingsOpen(true)}>
+                <Settings />
+              </Button>
+            </div>
+            <Button size="sm" onClick={() => setEntry({ kind: "income" })}>
+              <Plus aria-hidden /> Ajouter un revenu
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setEntry({ kind: "expense" })}>
+              <Plus aria-hidden /> Ajouter une dépense
+            </Button>
+          </div>
         </div>
         {TABS.map(({ value, Content }) => (
           <TabsContent key={value} value={value} className="space-y-5">
@@ -84,6 +100,8 @@ export function FinanceSection() {
           </TabsContent>
         ))}
       </Tabs>
+      <EntryDialogs target={entry} onClose={() => setEntry(null)} />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </FinanceProvider>
   )
 }
