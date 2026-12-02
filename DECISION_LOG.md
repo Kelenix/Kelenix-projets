@@ -5,6 +5,24 @@
 
 ---
 
+## ADR-028 — Le budget non dépensé est de l'épargne, visible chaque mois
+
+- **Date** : 2026-12-02
+- **Statut** : Accepté (modifie ADR-021 et ADR-025)
+- **Décideur** : l'utilisateur (option 1 sur 3 proposées), mis en œuvre par Claude
+- **Contexte** : En décembre 2026, l'enveloppe Stabilité affichait « reste 200,00 € » mais le fonds d'urgence restait à 0 € : il ne comptait que les versements, retraits et dépenses Stabilité, jamais le budget non dépensé. Aucun écran ne montrait ce qui était économisé chaque mois. Demande : « si en un mois je ne dépense pas complètement le budget alloué à une catégorie, je dois pouvoir le voir de façon claire […] pour ajuster mes dépenses ».
+- **Décision** :
+  - **Économisé du mois** (`monthSavings`) = tout ce qui n'est pas consommé : budgets Stabilité et Croissance en entier, plus le reste des budgets Essentiels et Récompense (négatif en cas de dépassement). Total = budgets du mois − dépenses Essentiels et Récompense ; taux = total / revenus reçus. Le mois en cours est affiché « à date ».
+  - **Stabilité** : le budget est compté dans le fonds d'urgence dès réception du revenu (on y puise par un retrait). Les versements et dépenses Stabilité puisent d'abord dans le budget pas encore versé, cumulé de mois en mois (`unspentBudgets`), pour qu'un versement de rattrapage ne compte pas deux fois ; seul l'excédent s'ajoute.
+  - **Croissance** : le budget non investi est « à investir » (même cumul), jamais compté dans les sommes investies ni dans le calcul des gains.
+  - **Essentiels et Récompense** : le reste est de l'épargne libre ; chaque mois repart sur sa répartition, pas de report automatique. Le report et les transferts manuels (onglet Répartition) restent possibles ; un transfert vers Stabilité rejoint donc le fonds d'urgence.
+  - **Affichage** : sur chaque enveloppe (Vue d'ensemble, Dépenses), « Économisé » et sa destination, puis le total et le taux du mois ; carte « Économisé » (remplace « Reste disponible ») et graphique « Économisé sur 12 mois » par enveloppe, dépassements sous zéro ; colonne « Économisé » dans l'historique et l'export (remplace « Mis de côté » et « Solde disponible ») ; ligne « Budget Stabilité pas encore versé » dans les mouvements du fonds d'urgence ; carte « À investir » (Croissance).
+- **Alternatives écartées** : tout automatique avec report des restes Essentiels et Récompense sur le mois suivant (budgets qui gonflent, lecture moins nette de l'épargne) ; affichage seul sans alimenter le fonds d'urgence (le fonds restait à 0 € tant qu'aucun versement n'était saisi) ; compter le budget Croissance dans les sommes investies (fausserait les gains) ; additionner chaque mois le reste Stabilité au fonds sans cumul (double comptage d'un versement de rattrapage).
+- **Conséquences** : effet rétroactif : le budget Stabilité des mois passés non versé s'ajoute aussitôt au fonds d'urgence (et aux objectifs qui lui sont liés) ; le budget Croissance non investi apparaît « à investir ». Aucune migration : tout est calculé à partir des opérations existantes.
+- **Impact** : fonctionnel + financier (décision de l'utilisateur)
+
+---
+
 ## ADR-027 — Avis de sécurité de l'outillage de développement
 
 - **Date** : 2026-12-02

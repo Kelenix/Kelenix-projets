@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { formatDate, todayISO } from "@/lib/domain"
-import { addMonths, coverageMonths, emergencyBalance, monthRange, monthSummary, parseAmount } from "@/lib/finance"
+import { addMonths, coverageMonths, emergencyBalance, monthRange, monthSummary, parseAmount, unspentBudgets } from "@/lib/finance"
 import { useDeleteFinance, useSaveFinance, useSaveSettings } from "@/lib/finance-queries"
 import { savingsSchema } from "@/lib/finance-schemas"
 import { cn } from "@/lib/utils"
@@ -26,11 +26,14 @@ export function StabilityTab() {
   const [kind, setKind] = useState<"deposit" | "withdrawal" | null>(null)
   const [goalInput, setGoalInput] = useState(moneyInput(settings.emergency_goal_cents))
 
-  const balance = emergencyBalance(data)
+  const unspent = unspentBudgets(data)
+  const balance = emergencyBalance(data, undefined, unspent)
+  // Budget Stabilité compté dans le fonds dès réception du revenu, pas encore versé sur l'épargne (ADR-028).
+  const pending = unspent().stability
   const goal = settings.emergency_goal_cents
   const coverage = coverageMonths(data, month)
   const summary = monthSummary(month, data)
-  const rows = monthRange(addMonths(month, -11), month).map((m) => ({ month: m, balance: emergencyBalance(data, m) }))
+  const rows = monthRange(addMonths(month, -11), month).map((m) => ({ month: m, balance: emergencyBalance(data, m, unspent) }))
   const progress = goal ? Math.min(100, Math.round((balance / goal) * 100)) : null
   // Versements et retraits, plus les dépenses Stabilité (argent mis de côté), du plus récent au plus ancien.
   const movements = [
@@ -66,7 +69,7 @@ export function StabilityTab() {
         </StatCard>
         <StatCard label="Budget Stabilité du mois" value={money(summary.budget.stability)} accent="stability">
           <span className="text-xs text-muted-foreground">
-            Mis de côté ce mois : {money(summary.consumed.stability)} · reste {money(summary.remaining.stability)}
+            Ajouté au fonds d&apos;urgence dès réception du revenu · déjà versé sur votre épargne : {money(summary.consumed.stability)}
           </span>
         </StatCard>
       </div>
@@ -98,12 +101,23 @@ export function StabilityTab() {
       </div>
 
       <Panel title="Mouvements du fonds d'urgence">
-        {movements.length === 0 ? (
+        {movements.length === 0 && pending === 0 ? (
           <Empty title="Aucun mouvement">
-            Vos versements, retraits et dépenses de type Stabilité apparaîtront ici.
+            Votre budget Stabilité, vos versements, retraits et dépenses de type Stabilité apparaîtront ici.
           </Empty>
         ) : (
           <ul className="divide-y text-sm" aria-label="Mouvements du fonds d'urgence">
+            {pending > 0 && (
+              <li className="flex flex-wrap items-center gap-3 py-2">
+                <span className="w-28 text-muted-foreground">Automatique</span>
+                <span className="min-w-0 flex-1">
+                  Budget Stabilité pas encore versé
+                  <span className="text-muted-foreground"> · compté dès réception de vos revenus ; un versement le transfère sur votre épargne</span>
+                </span>
+                <span className="font-medium tabular-nums">+{money(pending)}</span>
+                <span className="size-7" aria-hidden />
+              </li>
+            )}
             {movements.map((m) => (
               <li key={m.key} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="w-28 text-muted-foreground">{formatDate(m.date)}</span>
