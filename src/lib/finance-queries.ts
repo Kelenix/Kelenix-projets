@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import type { Database } from "@/lib/database.types"
-import type { FinanceData } from "@/lib/finance"
+import { ALL_MONTHS, replacedRules, type FinanceData, type Rule, type RuleRow, type RuleScope } from "@/lib/finance"
 import { errorMessage } from "@/lib/queries"
 import { getSupabase } from "@/lib/supabase/client"
 
@@ -95,20 +95,23 @@ export function useDeleteFinance<T extends FinTable>(table: T, success = "Suppri
   return useFinanceMutation(async (id: string) => check(await getSupabase().from(table).delete().eq("id" as never, id as never)), success)
 }
 
-/** Règle de répartition : par défaut à partir d'un mois (`from`) ou propre à un mois (`only`). */
+/**
+ * Enregistre une répartition pour tous les mois, à partir d'un mois, ou pour ce mois seulement, puis
+ * supprime les règles qu'elle remplace : le mois affiché prend toujours la nouvelle répartition.
+ * Écriture d'abord, suppression ensuite : un échec ne laisse jamais le mois sans sa nouvelle règle.
+ */
 export function useSaveRule() {
-  return useFinanceMutation(
-    async (values: { month: string; scope: "from" | "only"; growth: number; stability: number; essentials: number; reward: number }) =>
-      check(await getSupabase().from("fin_allocation_rules").upsert(values, { onConflict: "user_id,month,scope" })),
-    "Répartition enregistrée."
-  )
-}
-
-export function useDeleteMonthRule() {
-  return useFinanceMutation(
-    async (month: string) => check(await getSupabase().from("fin_allocation_rules").delete().eq("month", month).eq("scope", "only")),
-    "Le mois reprend la répartition par défaut."
-  )
+  return useFinanceMutation(async ({ month, scope, rule, rules }: { month: string; scope: RuleScope; rule: Rule; rules: RuleRow[] }) => {
+    const table = () => getSupabase().from("fin_allocation_rules")
+    check(
+      await table().upsert(
+        { month: scope === "all" ? ALL_MONTHS : month, scope: scope === "only" ? "only" : "from", ...rule },
+        { onConflict: "user_id,month,scope" }
+      )
+    )
+    const stale = replacedRules(rules, month, scope)
+    if (stale.length) check(await table().delete().or(stale.map((r) => `and(month.eq.${r.month},scope.eq.${r.scope})`).join(",")))
+  }, "Répartition enregistrée : les montants sont recalculés partout.")
 }
 
 export function useSaveForecast() {

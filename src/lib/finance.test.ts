@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   addMonths,
   aggregate,
+  ALL_MONTHS,
   alerts,
   allocate,
   change,
@@ -15,8 +16,11 @@ import {
   parseAmount,
   pendingRecurring,
   portfolio,
+  replacedRules,
   ruleFor,
   type FinanceData,
+  type RuleRow,
+  type RuleScope,
 } from "./finance"
 
 const empty = (): FinanceData => ({
@@ -88,6 +92,28 @@ describe("répartition", () => {
     expect(ruleFor("2026-05-01", rules)).toMatchObject({ rule: { growth: 20 }, source: "only" })
     expect(ruleFor("2026-06-01", rules)).toMatchObject({ rule: { growth: 30 }, source: "from" })
   })
+  it("enregistrer une répartition : le mois affiché la prend toujours, selon la portée choisie", () => {
+    const rule = (month: string, scope: string, growth: number): RuleRow => ({ month, scope, growth, stability: 15, essentials: 50, reward: 35 - growth })
+    const existing = [rule("2026-03-01", "from", 30), rule("2026-05-01", "only", 20), rule("2026-07-01", "from", 10)]
+    const save = (scope: RuleScope, month: string) => {
+      const kept = existing.filter((r) => !replacedRules(existing, month, scope).includes(r))
+      const saved = rule(scope === "all" ? ALL_MONTHS : month, scope === "only" ? "only" : "from", 5)
+      return [...kept.filter((r) => r.month !== saved.month || r.scope !== saved.scope), saved]
+    }
+    // Tous les mois : passés compris, exceptions retirées.
+    const all = save("all", "2026-05-01")
+    for (const m of ["2026-01-01", "2026-05-01", "2026-09-01"]) expect(ruleFor(m, all).rule.growth).toBe(5)
+    // À partir du mois : l'exception du mois et les règles suivantes sont remplacées, les mois passés gardent la leur.
+    const from = save("from", "2026-05-01")
+    expect(ruleFor("2026-04-01", from).rule.growth).toBe(30)
+    expect(ruleFor("2026-05-01", from).rule.growth).toBe(5)
+    expect(ruleFor("2026-08-01", from).rule.growth).toBe(5)
+    // Ce mois uniquement : les autres mois ne bougent pas.
+    const only = save("only", "2026-04-01")
+    expect(ruleFor("2026-04-01", only).rule.growth).toBe(5)
+    expect(ruleFor("2026-06-01", only).rule.growth).toBe(30)
+    expect(ruleFor("2026-08-01", only).rule.growth).toBe(10)
+  })
 })
 
 describe("synthèse mensuelle", () => {
@@ -140,9 +166,21 @@ describe("stabilité, croissance, récurrences, objectifs", () => {
       { id: "2", kind: "withdrawal", amount_cents: 60000, occurred_on: "2026-04-15", note: null },
     ]
     data.expenses = [expense(80000, "2026-04-03", "essentials"), expense(80000, "2026-03-03", "essentials")]
-    expect(emergencyBalance(data.savings, "2026-03-01")).toBe(300000)
-    expect(emergencyBalance(data.savings)).toBe(240000)
+    expect(emergencyBalance(data, "2026-03-01")).toBe(300000)
+    expect(emergencyBalance(data)).toBe(240000)
     expect(coverageMonths(data, "2026-04-01")).toBe(3)
+  })
+
+  it("une dépense Stabilité alimente le fonds d'urgence, une dépense Croissance compte dans les sommes investies", () => {
+    const data = empty()
+    data.savings = [{ id: "1", kind: "deposit", amount_cents: 10000, occurred_on: "2026-03-01", note: null }]
+    data.expenses = [expense(20000, "2026-04-03", "stability"), expense(15000, "2026-04-04", "growth"), expense(5000, "2026-04-05", "reward")]
+    expect(emergencyBalance(data, "2026-03-01")).toBe(10000)
+    expect(emergencyBalance(data)).toBe(30000)
+    expect(portfolio(data, "2026-03-01").net).toBe(0)
+    expect(portfolio(data)).toMatchObject({ net: 15000, contributed: 15000, expensed: 15000, value: null })
+    // Comptées une seule fois dans le budget de leur enveloppe.
+    expect(monthSummary("2026-04-01", data).consumed).toEqual({ growth: 15000, stability: 20000, essentials: 0, reward: 5000 })
   })
 
   it("sommes investies distinctes de la valeur ; gain seulement si la valeur est connue", () => {

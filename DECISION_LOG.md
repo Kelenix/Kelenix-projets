@@ -5,6 +5,26 @@
 
 ---
 
+## ADR-025 — Finances simplifiées : une répartition qui s'applique partout, saisie unique, légende des types
+
+- **Date** : 2026-12-02
+- **Statut** : Accepté (modifie ADR-021)
+- **Décideur** : Claude, à la demande de l'utilisateur (« trop complexe », « quand je modifie les répartitions, rien ne se met à jour »)
+- **Contexte** : Trois causes au « rien ne se met à jour » : (1) une répartition « ce mois uniquement » masquait toute règle « à partir de » enregistrée ensuite, y compris « Restaurer la répartition par défaut » ; (2) une règle « à partir de » ne touchait jamais les mois précédents, et une règle plus récente l'emportait sur une plus ancienne ; (3) des pourcentages modifiés puis abandonnés en changeant d'onglet étaient perdus sans avertissement. S'y ajoutaient 9 onglets, des boutons d'ajout en double (en-tête de panneau + état vide) et 4 boutons pour enregistrer une répartition.
+- **Décision** :
+  - **Répartition** : un seul bouton « Enregistrer la répartition » et un choix « S'applique à » : **Tous les mois** (par défaut), **À partir de ce mois**, **Ce mois uniquement**. Enregistrer supprime les règles remplacées (`replacedRules`, testée) : « tous les mois » remplace toutes les autres (stockée comme règle « à partir de » au mois `1900-01-01`, sans migration) ; « à partir de » remplace les règles suivantes et l'exception du mois. Le mois affiché prend donc toujours la nouvelle répartition. Mention « Modifications non enregistrées » tant que les champs diffèrent de la règle en vigueur.
+  - **Navigation** : 6 onglets dans l'ordre d'usage — Vue d'ensemble, Répartition, Revenus, Dépenses, Épargne et investissements (Stabilité + Croissance + Objectifs), Historique ; paramètres dans une fenêtre (icône engrenage).
+  - **Saisie unique** : « Ajouter un revenu » et « Ajouter une dépense » une seule fois, en haut de l'espace, sur tous les onglets ; mêmes fenêtres pour la modification. Plus de bouton d'ajout dans les états vides.
+  - **Légende** : chaque enveloppe a un rôle et des exemples (`CATEGORY_INFO`), affichés dans l'onglet Dépenses (avec budget, consommé, reste), dans l'éditeur de répartition et dans le choix du type de dépense (cartes au lieu d'une liste).
+  - **Cohérence** : une dépense **Stabilité** alimente le fonds d'urgence ; une dépense **Croissance** compte dans les sommes investies (en plus des versements saisis dans Épargne et investissements).
+  - **Vue d'ensemble** : le mois affiché uniquement (le sélecteur de période doublait le sélecteur de mois) ; 5 chiffres clés, les 4 enveloppes, 2 graphiques. Les prévisions passent dans l'onglet Revenus ; l'anneau de répartition et les barres budget sont remplacés par les enveloppes.
+  - **Dépenses** : filtre par type seulement (montant min/max et dates retirés) ; détails facultatifs (sous-catégorie, moyen de paiement, note) repliés dans la fenêtre.
+- **Alternatives écartées** : recalcul systématique de tous les mois sans choix (perd la possibilité d'exceptions et d'historique) ; nouvelle colonne ou migration pour la portée « tous les mois » (inutile, la règle au 1er janvier 1900 couvre tous les mois) ; écriture atomique par fonction SQL (une seule écriture puis une suppression, dans cet ordre : un échec ne laisse jamais le mois sans sa nouvelle règle).
+- **Conséquences** : un utilisateur qui avait des dépenses Stabilité ou Croissance voit son fonds d'urgence et ses sommes investies augmenter d'autant. « Tous les mois » réécrit la répartition des mois passés (les opérations elles-mêmes ne changent pas).
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-024 — Tags, calendrier, absences, validation et facturation des heures, audit, sessions oubliées
 
 - **Date** : 2026-11-05

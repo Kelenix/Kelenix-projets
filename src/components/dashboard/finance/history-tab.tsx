@@ -22,7 +22,8 @@ import { CategoryDot, Panel, StatCard, useFinanceContext } from "./ui"
 
 const STATUS = { current: "En cours", closed: "Clôturé", upcoming: "À venir" } as const
 const statusOf = (month: string, now = currentMonth()) => (month === now ? "current" : month < now ? "closed" : "upcoming")
-const paid = (s: MonthSummary) => s.savingsDeposits + s.investmentContributions
+/** Mis de côté : versements et dépenses des enveloppes Stabilité et Croissance. */
+const paid = (s: MonthSummary) => s.consumed.stability + s.consumed.growth
 
 /** Années proposées : les années récentes, plus toutes celles qui contiennent des opérations. */
 export function yearsWithData(data: FinanceData, selected: number) {
@@ -44,7 +45,7 @@ function yearReport(year: number, rows: MonthSummary[]): Report {
     { key: "income", label: "Revenu", kind: "money" },
     ...CATEGORIES.map((c) => ({ key: c, label: `Budget ${CATEGORY_LABELS[c].toLowerCase()}`, kind: "money" as const })),
     { key: "expenses", label: "Dépenses", kind: "money" },
-    { key: "paid", label: "Versements effectués", kind: "money" },
+    { key: "paid", label: "Mis de côté", kind: "money" },
     { key: "available", label: "Solde disponible", kind: "money" },
     { key: "status", label: "Statut", kind: "text" },
   ]
@@ -132,7 +133,7 @@ export function HistoryTab() {
         <StatCard label={`Dépenses ${year}`} value={money(total((s) => s.expenses))}>
           <span className="text-xs text-muted-foreground">Moyenne : {money(average((s) => s.expenses))} / mois renseigné</span>
         </StatCard>
-        <StatCard label="Versements effectués (épargne et investissements)" value={money(total(paid))}>
+        <StatCard label="Mis de côté (épargne et investissements)" value={money(total(paid))}>
           <span className="text-xs text-muted-foreground">Moyenne : {money(average(paid))}</span>
         </StatCard>
         <StatCard label="Mois renseignés" value={`${filled.length} / 12`} />
@@ -154,7 +155,7 @@ export function HistoryTab() {
                   </th>
                 ))}
                 <th scope="col" className="px-2 py-2 text-right font-medium">Dépenses</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">Versements</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Mis de côté</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">Solde disponible</th>
                 <th scope="col" className="py-2 pl-2 font-medium">Statut</th>
               </tr>

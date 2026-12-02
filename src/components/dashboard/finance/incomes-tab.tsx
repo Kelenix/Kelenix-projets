@@ -1,31 +1,25 @@
 "use client"
 
-import { Check, Pencil, Plus, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { Check, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/confirm"
-import { Field } from "@/components/field"
-import { NativeSelect } from "@/components/native-select"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { formatDate, todayISO } from "@/lib/domain"
-import { addMonths, allocate, CATEGORIES, CATEGORY_LABELS, forecast, monthLabel, monthSummary, parseAmount, type Income } from "@/lib/finance"
+import { Button } from "@/components/ui/button"
+import { formatDate } from "@/lib/domain"
+import { addMonths, CATEGORIES, CATEGORY_LABELS, forecast, monthLabel, monthRange, monthSummary, parseAmount, type Income } from "@/lib/finance"
 import { useDeleteFinance, useSaveFinance, useSaveForecast } from "@/lib/finance-queries"
-import { incomeSchema } from "@/lib/finance-schemas"
-import { CategoryDot, Delta, Empty, FormDialog, moneyInput, Panel, StatCard, useFinanceContext } from "./ui"
+import { ForecastChart } from "./charts"
+import { CategoryDot, Delta, Empty, formatPct, moneyInput, Panel, StatCard, useFinanceContext } from "./ui"
 
 export function IncomesTab() {
-  const { data, month, money } = useFinanceContext()
-  const save = useSaveFinance("fin_incomes", "Revenu enregistré.")
+  const { data, month, money, edit } = useFinanceContext()
+  const save = useSaveFinance("fin_incomes", "Revenu reçu : il est réparti dans vos enveloppes.")
   const remove = useDeleteFinance("fin_incomes", "Revenu supprimé.")
   const confirm = useConfirm()
-  const [editing, setEditing] = useState<Income | "new" | null>(null)
 
   const summary = monthSummary(month, data)
   const previous = monthSummary(addMonths(month, -1), data)
   const incomes = data.incomes.filter((i) => i.received_on.slice(0, 7) === month.slice(0, 7))
-  const defaultDate = todayISO().slice(0, 7) === month.slice(0, 7) ? todayISO() : month
 
   async function onDelete(income: Income) {
     const ok = await confirm({
@@ -39,26 +33,18 @@ export function IncomesTab() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <StatCard label={`Revenus reçus — ${monthLabel(month)}`} value={money(summary.income)}>
-          <Delta current={summary.income} previous={previous.income} format={(d) => `${money(d, true)} vs ${monthLabel(previous.month)}`} />
+          <Delta current={summary.income} previous={previous.income} format={(d) => money(d, true)} />
         </StatCard>
         <StatCard label="Revenus prévus, non encore reçus" value={money(summary.expectedIncome)} />
-        <StatCard label="Nombre de revenus du mois" value={incomes.length} />
       </div>
 
-      <Panel
-        title={`Revenus de ${monthLabel(month)}`}
-        description="Plusieurs revenus par mois possibles ; seuls les revenus reçus sont répartis."
-        actions={
-          <Button onClick={() => setEditing("new")}>
-            <Plus aria-hidden /> Ajouter un revenu
-          </Button>
-        }
-      >
+      <Panel title={`Revenus de ${monthLabel(month)}`} description="Plusieurs revenus par mois possibles ; seuls les revenus reçus sont répartis.">
         {incomes.length === 0 ? (
-          <Empty title="Aucun revenu pour ce mois" action={<Button onClick={() => setEditing("new")}>Saisir le revenu reçu</Button>}>
-            Saisissez le montant réellement reçu : il sera réparti automatiquement selon votre règle.
+          <Empty title="Aucun revenu pour ce mois">
+            Ajoutez le montant réellement reçu avec « Ajouter un revenu », en haut de la page : il sera réparti automatiquement selon votre
+            répartition.
           </Empty>
         ) : (
           <ul className="divide-y" aria-label="Revenus du mois">
@@ -87,7 +73,7 @@ export function IncomesTab() {
                       <Check />
                     </Button>
                   )}
-                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${i.source} »`} onClick={() => setEditing(i)}>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${i.source} »`} onClick={() => edit({ kind: "income", item: i })}>
                     <Pencil />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label={`Supprimer « ${i.source} »`} onClick={() => onDelete(i)}>
@@ -99,12 +85,12 @@ export function IncomesTab() {
           </ul>
         )}
         {summary.income > 0 && (
-          <div className="mt-4 grid gap-2 border-t pt-4 sm:grid-cols-4">
+          <div className="mt-4 grid gap-2 border-t pt-4 sm:grid-cols-4" aria-label="Répartition des revenus reçus">
             {CATEGORIES.map((c) => (
               <div key={c} className="flex items-center gap-2 text-sm">
                 <CategoryDot category={c} />
                 <span className="text-muted-foreground">
-                  {CATEGORY_LABELS[c]} ({summary.rule[c]} %)
+                  {CATEGORY_LABELS[c]} ({formatPct(summary.rule[c])} %)
                 </span>
                 <span className="ml-auto font-medium tabular-nums">{money(summary.allocated[c])}</span>
               </div>
@@ -114,45 +100,6 @@ export function IncomesTab() {
       </Panel>
 
       <ForecastPanel />
-
-      <FormDialog
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing === "new" ? "Ajouter un revenu" : "Modifier le revenu"}
-        schema={incomeSchema}
-        pending={save.isPending}
-        onSubmit={(values) =>
-          save.mutate({ id: editing === "new" || !editing ? undefined : editing.id, values }, { onSuccess: () => setEditing(null) })
-        }
-      >
-        {(errors) => {
-          const current = editing === "new" ? null : editing
-          return (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Montant (€)" error={errors.amount_cents}>
-                  <Input name="amount_cents" inputMode="decimal" placeholder="ex. 1 450,00" defaultValue={moneyInput(current?.amount_cents)} autoFocus />
-                </Field>
-                <Field label="Date de réception" error={errors.received_on}>
-                  <Input type="date" name="received_on" defaultValue={current?.received_on ?? defaultDate} />
-                </Field>
-                <Field label="Source" error={errors.source}>
-                  <Input name="source" placeholder="ex. Salaire, mission, vente" defaultValue={current?.source ?? ""} maxLength={120} />
-                </Field>
-                <Field label="Statut">
-                  <NativeSelect name="status" defaultValue={current?.status ?? "received"}>
-                    <option value="received">Reçu</option>
-                    <option value="expected">Prévu (pas encore reçu)</option>
-                  </NativeSelect>
-                </Field>
-              </div>
-              <Field label="Note (facultatif)" error={errors.note}>
-                <Textarea name="note" rows={2} defaultValue={current?.note ?? ""} />
-              </Field>
-            </>
-          )
-        }}
-      </FormDialog>
     </>
   )
 }
@@ -162,16 +109,28 @@ function ForecastPanel() {
   const { data, month, money } = useFinanceContext()
   const saveForecast = useSaveForecast()
   const rows = forecast(month, data)
+  const chartRows = [
+    ...monthRange(addMonths(month, -5), month).map((m) => {
+      const s = monthSummary(m, data)
+      return { month: m, actualIncome: s.hasData ? s.income : null }
+    }),
+    ...rows.map((p) => ({ month: p.month, forecastIncome: p.income, forecastExpenses: p.expenses, cumulative: p.cumulative })),
+  ]
 
   return (
     <Panel
-      title="Revenus prévisionnels"
-      description="Saisissez un montant attendu pour un mois futur. Laissé vide, le mois utilise la moyenne de vos revenus (estimation)."
+      title="Prévisions sur 12 mois"
+      description={
+        rows.some((r) => r.incomeKind === "estimation")
+          ? "Traits pleins : réel. Pointillés : prévisions. Sans montant saisi ci-dessous, le revenu d'un mois est estimé par la moyenne de vos 12 derniers mois."
+          : "Traits pleins : réel. Pointillés : prévisions (revenus saisis ci-dessous, dépenses récurrentes et moyenne des dépenses ponctuelles)."
+      }
     >
+      <ForecastChart rows={chartRows} />
+      <h3 className="mt-4 mb-2 text-sm font-medium">Revenus attendus (facultatif)</h3>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((r) => {
           const entered = data.forecasts.find((f) => f.month === r.month)
-          const split = r.income === null ? null : allocate(r.income, monthSummary(r.month, data).rule)
           return (
             <form
               key={`${r.month}-${entered?.amount_cents ?? "none"}`}
@@ -185,14 +144,9 @@ function ForecastPanel() {
               }}
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium capitalize">{monthLabel(r.month)}</p>
+                <p className="text-sm font-medium first-letter:uppercase">{monthLabel(r.month)}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {r.incomeKind === "saisi"
-                    ? "Montant saisi"
-                    : r.incomeKind === "estimation"
-                      ? `Estimation : ${money(r.income!)}`
-                      : "Pas d'historique pour estimer"}
-                  {split && ` · croissance ${money(split.growth)}`}
+                  {r.incomeKind === "saisi" ? "Montant saisi" : r.incomeKind === "estimation" ? `Estimation : ${money(r.income!)}` : "Pas d'historique pour estimer"}
                 </p>
               </div>
               <Input

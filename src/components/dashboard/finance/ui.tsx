@@ -5,10 +5,27 @@ import { createContext, useContext, useState, type ReactNode } from "react"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { addMonths, change, currentMonth, formatMoney, monthLabel, type Category, type FinanceData } from "@/lib/finance"
+import {
+  addMonths,
+  CATEGORIES,
+  CATEGORY_INFO,
+  CATEGORY_LABELS,
+  change,
+  currentMonth,
+  formatMoney,
+  monthLabel,
+  type Category,
+  type Expense,
+  type FinanceData,
+  type Income,
+  type MonthSummary,
+} from "@/lib/finance"
 import type { FinanceSettings } from "@/lib/finance-queries"
 import { fieldErrors } from "@/lib/schemas"
 import { cn } from "@/lib/utils"
+
+/** Saisie ouverte depuis n'importe quel onglet : ajout (sans `item`) ou modification. */
+export type EditTarget = { kind: "income"; item?: Income } | { kind: "expense"; item?: Expense }
 
 // ─── Contexte partagé par les onglets ──────────────────────────────────────
 type FinanceContext = {
@@ -18,6 +35,8 @@ type FinanceContext = {
   setMonth: (month: string) => void
   money: (cents: number, signed?: boolean) => string
   openTab: (tab: string) => void
+  /** Ouvre la fenêtre unique d'ajout ou de modification d'un revenu ou d'une dépense. */
+  edit: (target: EditTarget) => void
 }
 const Context = createContext<FinanceContext | null>(null)
 export const FinanceProvider = Context.Provider
@@ -58,12 +77,12 @@ export function Delta({ current, previous, positiveIsGood = true, format }: {
 }) {
   const diff = current - previous
   const pct = change(current, previous)
-  if (diff === 0) return <span className="text-xs text-muted-foreground">Stable par rapport à la période précédente</span>
+  if (diff === 0) return <span className="text-xs text-muted-foreground">Stable par rapport au mois précédent</span>
   const good = diff > 0 === positiveIsGood
   return (
     <span className={cn("text-xs font-medium", good ? "text-[oklch(0.5_0.13_155)] dark:text-success" : "text-destructive")}>
       {diff > 0 ? "▲" : "▼"} {format ? format(diff) : pct === null ? "nouveau" : `${pct > 0 ? "+" : ""}${pct} %`}
-      <span className="font-normal text-muted-foreground"> vs période précédente</span>
+      <span className="font-normal text-muted-foreground"> vs mois précédent</span>
     </span>
   )
 }
@@ -136,6 +155,46 @@ export function Meter({ value, max, threshold = 80, label, color }: {
         style={{ width: `${Math.min(pct, 100)}%`, ...(!tone && color ? { backgroundColor: color } : {}) }}
       />
     </div>
+  )
+}
+
+export const formatPct = (n: number) => String(n).replace(".", ",")
+
+/**
+ * Les 4 enveloppes du mois : part de la répartition, budget, consommé et reste. Avec `legend`,
+ * chaque enveloppe explique aussi à quoi elle sert, avec des exemples de dépenses.
+ */
+export function Envelopes({ summary, legend = false }: { summary: MonthSummary; legend?: boolean }) {
+  const { money, settings } = useFinanceContext()
+  return (
+    <ul aria-label="Enveloppes du mois" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {CATEGORIES.map((c) => {
+        const over = summary.consumed[c] > summary.budget[c]
+        return (
+          <li key={c} className="flex flex-col gap-1.5 rounded-lg border p-3">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <CategoryDot category={c} /> {CATEGORY_LABELS[c]}
+              <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{formatPct(summary.rule[c])} %</span>
+            </p>
+            {legend && (
+              <p className="text-xs text-muted-foreground">
+                {CATEGORY_INFO[c].purpose}
+                <span className="mt-0.5 block">Ex. : {CATEGORY_INFO[c].examples}.</span>
+              </p>
+            )}
+            <div className="mt-auto space-y-1.5 pt-1">
+              <Meter value={summary.consumed[c]} max={summary.budget[c]} threshold={settings.alert_threshold} label={`Budget ${CATEGORY_LABELS[c]} utilisé`} color={CATEGORY_COLOR[c]} />
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {money(summary.consumed[c])} / {money(summary.budget[c])}
+                <span className={cn("ml-1 font-medium", over ? "text-destructive" : "text-foreground")}>
+                  · {over ? `dépassé de ${money(summary.consumed[c] - summary.budget[c])}` : `reste ${money(summary.remaining[c])}`}
+                </span>
+              </p>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

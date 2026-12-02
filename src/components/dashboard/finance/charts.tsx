@@ -6,13 +6,10 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ComposedChart,
   Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -62,46 +59,7 @@ function Frame({ height = 260, label, children }: { height?: number; label: stri
   )
 }
 
-/** 1 — Répartition du revenu entre les quatre catégories (anneau). */
-export function AllocationDonut({ allocated, rule }: { allocated: Record<Category, number>; rule: Record<Category, number> }) {
-  const money = useMoney()
-  const data = CATEGORIES.map((c) => ({ name: CATEGORY_LABELS[c], value: allocated[c], fill: CATEGORY_COLOR[c], pct: rule[c], category: c }))
-  const total = data.reduce((s, d) => s + d.value, 0)
-  return (
-    <div className="grid items-center gap-4 sm:grid-cols-2">
-      <div className="relative">
-        <Frame height={220} label="Répartition mensuelle du revenu">
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="none" isAnimationActive={false}>
-              {data.map((d) => (
-                <Cell key={d.category} fill={d.fill} />
-              ))}
-            </Pie>
-            <Tooltip content={ChartTooltip} />
-          </PieChart>
-        </Frame>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-          <div>
-            <p className="text-xs text-muted-foreground">Réparti</p>
-            <p className="text-lg font-semibold tabular-nums">{money(total)}</p>
-          </div>
-        </div>
-      </div>
-      <ul className="space-y-2 text-sm">
-        {data.map((d) => (
-          <li key={d.category} className="flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: d.fill }} />
-            <span>{d.name}</span>
-            <span className="text-muted-foreground">{d.pct} %</span>
-            <span className="ml-auto font-medium tabular-nums">{money(d.value)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/** 2 — Revenus réellement reçus sur 12 mois (les mois sans revenu restent vides, pas à zéro). */
+/** 1 — Revenus réellement reçus sur 12 mois (les mois sans revenu restent vides, pas à zéro). */
 export function IncomeLine({ rows }: { rows: { month: string; income: number | null }[] }) {
   return (
     <Frame label="Évolution des revenus sur 12 mois">
@@ -116,31 +74,7 @@ export function IncomeLine({ rows }: { rows: { month: string; income: number | n
   )
 }
 
-/** 3 — Budget prévu, consommé et restant par catégorie. */
-export function BudgetBars({ budget, consumed }: { budget: Record<Category, number>; consumed: Record<Category, number> }) {
-  const data = CATEGORIES.map((c) => ({
-    name: CATEGORY_LABELS[c],
-    budget: budget[c],
-    consumed: consumed[c],
-    remaining: Math.max(0, budget[c] - consumed[c]),
-  }))
-  return (
-    <Frame label="Budget prévu et réalisé par catégorie">
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
-        {GRID}
-        <XAxis dataKey="name" {...AXIS} />
-        <YAxis tickFormatter={compact} width={44} {...AXIS} />
-        <Tooltip content={ChartTooltip} cursor={{ fill: "var(--muted)" }} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Bar dataKey="budget" name="Prévu" fill="var(--fin-essentials)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-        <Bar dataKey="consumed" name="Consommé ou affecté" fill="var(--fin-growth)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-        <Bar dataKey="remaining" name="Restant" fill="var(--fin-stability)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-      </BarChart>
-    </Frame>
-  )
-}
-
-/** 4 — Solde du fonds d'urgence sur 12 mois, avec l'objectif. */
+/** 2 — Solde du fonds d'urgence sur 12 mois, avec l'objectif. */
 export function SavingsArea({ rows, goal }: { rows: { month: string; balance: number }[]; goal: number | null }) {
   return (
     <Frame label="Évolution du fonds d'urgence">
@@ -156,7 +90,7 @@ export function SavingsArea({ rows, goal }: { rows: { month: string; balance: nu
   )
 }
 
-/** 5 — Patrimoine : versements et retraits du mois, sommes investies cumulées, valeur renseignée des actifs. */
+/** 3 — Patrimoine : versements et retraits du mois, sommes investies cumulées, valeur renseignée des actifs. */
 export function WealthChart({ rows }: { rows: { month: string; contributions: number; withdrawals: number; net: number; value: number | null }[] }) {
   return (
     <Frame height={280} label="Croissance du patrimoine">
@@ -175,7 +109,7 @@ export function WealthChart({ rows }: { rows: { month: string; contributions: nu
   )
 }
 
-/** 6 — Dépenses mensuelles empilées par catégorie. */
+/** 4 — Dépenses mensuelles empilées par catégorie. */
 export function ExpensesStacked({ rows }: { rows: ({ month: string } & Record<Category, number>)[] }) {
   return (
     <Frame label="Dépenses mensuelles par catégorie">
@@ -202,7 +136,7 @@ export function ExpensesStacked({ rows }: { rows: ({ month: string } & Record<Ca
 }
 
 /**
- * 7 — Prévisions : revenus réels (trait plein) puis prévus (pointillés), dépenses prévues et
+ * 5 — Prévisions : revenus réels (trait plein) puis prévus (pointillés), dépenses prévues et
  * solde cumulé projeté. Les estimations par moyenne historique sont signalées dans l'info-bulle.
  */
 export function ForecastChart({

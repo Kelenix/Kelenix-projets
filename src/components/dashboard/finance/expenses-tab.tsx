@@ -7,59 +7,23 @@ import { Field } from "@/components/field"
 import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { formatDate } from "@/lib/domain"
-import {
-  addMonths,
-  CATEGORIES,
-  CATEGORY_HINTS,
-  CATEGORY_LABELS,
-  monthLabel,
-  monthSummary,
-  parseAmount,
-  pendingRecurring,
-  type Category,
-  type Expense,
-  type Recurring,
-} from "@/lib/finance"
+import { CATEGORIES, CATEGORY_LABELS, monthLabel, monthSummary, pendingRecurring, type Category, type Expense, type Recurring } from "@/lib/finance"
 import { useDeleteFinance, useSaveFinance } from "@/lib/finance-queries"
-import { expenseSchema, recurringSchema } from "@/lib/finance-schemas"
-import { cn } from "@/lib/utils"
-import { CATEGORY_COLOR, CategoryDot, Empty, FormDialog, Meter, moneyInput, Panel, useFinanceContext } from "./ui"
-
-function CategorySelect({ value }: { value?: Category }) {
-  return (
-    <NativeSelect name="category" defaultValue={value ?? "essentials"}>
-      {CATEGORIES.map((c) => (
-        <option key={c} value={c}>
-          {CATEGORY_LABELS[c]} — {CATEGORY_HINTS[c].split(",")[0]}
-        </option>
-      ))}
-    </NativeSelect>
-  )
-}
+import { recurringSchema } from "@/lib/finance-schemas"
+import { CategoryPicker } from "./forms"
+import { CategoryDot, Empty, Envelopes, FormDialog, moneyInput, Panel, useFinanceContext } from "./ui"
 
 export function ExpensesTab() {
-  const { data, month, money, settings } = useFinanceContext()
+  const { data, month, money, edit } = useFinanceContext()
   const save = useSaveFinance("fin_expenses", "Dépense enregistrée.")
   const remove = useDeleteFinance("fin_expenses", "Dépense supprimée.")
   const confirm = useConfirm()
-  const [editing, setEditing] = useState<Expense | "new" | null>(null)
-  const [filters, setFilters] = useState({ category: "", min: "", max: "", from: "", to: "" })
+  const [category, setCategory] = useState<Category | "">("")
 
   const summary = monthSummary(month, data)
   const pending = pendingRecurring(month, data)
-  const min = parseAmount(filters.min)
-  const max = parseAmount(filters.max)
-  const expenses = data.expenses.filter(
-    (e) =>
-      e.spent_on.slice(0, 7) === month.slice(0, 7) &&
-      (!filters.category || e.category === filters.category) &&
-      (min === null || e.amount_cents >= min) &&
-      (max === null || e.amount_cents <= max) &&
-      (!filters.from || e.spent_on >= filters.from) &&
-      (!filters.to || e.spent_on <= filters.to)
-  )
+  const expenses = data.expenses.filter((e) => e.spent_on.slice(0, 7) === month.slice(0, 7) && (!category || e.category === category))
   const shownTotal = expenses.reduce((s, e) => s + e.amount_cents, 0)
 
   async function onDelete(e: Expense) {
@@ -74,26 +38,11 @@ export function ExpensesTab() {
 
   return (
     <>
-      <Panel title={`Budget restant — ${monthLabel(month)}`} description="Consommé : dépenses, plus versements d'épargne (Stabilité) et investissements (Croissance).">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {CATEGORIES.map((c) => {
-            const over = summary.consumed[c] > summary.budget[c]
-            return (
-              <div key={c} className="space-y-1.5">
-                <p className="flex items-center gap-2 text-sm font-medium">
-                  <CategoryDot category={c} /> {CATEGORY_LABELS[c]}
-                </p>
-                <Meter value={summary.consumed[c]} max={summary.budget[c]} threshold={settings.alert_threshold} label={`Budget ${CATEGORY_LABELS[c]} utilisé`} color={CATEGORY_COLOR[c]} />
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {money(summary.consumed[c])} / {money(summary.budget[c])}
-                  <span className={cn("ml-1 font-medium", over ? "text-destructive" : "text-foreground")}>
-                    · {over ? `dépassé de ${money(summary.consumed[c] - summary.budget[c])}` : `reste ${money(summary.remaining[c])}`}
-                  </span>
-                </p>
-              </div>
-            )
-          })}
-        </div>
+      <Panel
+        title={`Les 4 types de dépense — ${monthLabel(month)}`}
+        description="Chaque dépense est rangée dans une enveloppe de votre répartition ; son montant est déduit du budget de cette enveloppe."
+      >
+        <Envelopes summary={summary} legend />
       </Panel>
 
       {pending.length > 0 && (
@@ -108,6 +57,7 @@ export function ExpensesTab() {
                 <Button
                   size="sm"
                   variant="outline"
+                  aria-label={`Confirmer « ${r.description} »`}
                   onClick={() =>
                     save.mutate({
                       values: {
@@ -122,7 +72,7 @@ export function ExpensesTab() {
                     })
                   }
                 >
-                  Enregistrer
+                  Confirmer
                 </Button>
               </li>
             ))}
@@ -131,31 +81,24 @@ export function ExpensesTab() {
       )}
 
       <Panel
-        title="Dépenses"
+        title={`Dépenses de ${monthLabel(month)}`}
         description={`${expenses.length} dépense${expenses.length > 1 ? "s" : ""} · ${money(shownTotal)}`}
         actions={
-          <Button onClick={() => setEditing("new")}>
-            <Plus aria-hidden /> Ajouter une dépense
-          </Button>
-        }
-      >
-        <div role="group" aria-label="Filtrer les dépenses" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <NativeSelect aria-label="Catégorie" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
-            <option value="">Toutes les catégories</option>
+          <NativeSelect aria-label="Type de dépense affiché" value={category} onChange={(e) => setCategory(e.target.value as Category | "")} className="w-52">
+            <option value="">Tous les types</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
               </option>
             ))}
           </NativeSelect>
-          <Input aria-label="Montant minimum" placeholder="Montant min." inputMode="decimal" value={filters.min} onChange={(e) => setFilters({ ...filters, min: e.target.value })} />
-          <Input aria-label="Montant maximum" placeholder="Montant max." inputMode="decimal" value={filters.max} onChange={(e) => setFilters({ ...filters, max: e.target.value })} />
-          <Input aria-label="Du" type="date" value={filters.from} min={month} max={addMonths(month, 1)} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
-          <Input aria-label="Au" type="date" value={filters.to} min={month} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
-        </div>
+        }
+      >
         {expenses.length === 0 ? (
-          <Empty title="Aucune dépense" action={<Button onClick={() => setEditing("new")}>Ajouter une dépense</Button>}>
-            {Object.values(filters).some(Boolean) ? "Aucune dépense ne correspond à ces filtres." : `Aucune dépense enregistrée en ${monthLabel(month)}.`}
+          <Empty title="Aucune dépense">
+            {category
+              ? `Aucune dépense ${CATEGORY_LABELS[category]} en ${monthLabel(month)}.`
+              : `Aucune dépense en ${monthLabel(month)}. Ajoutez-en avec « Ajouter une dépense », en haut de la page.`}
           </Empty>
         ) : (
           <ul className="divide-y" aria-label="Liste des dépenses">
@@ -175,7 +118,7 @@ export function ExpensesTab() {
                 </div>
                 <span className="w-28 text-right font-semibold tabular-nums">{money(e.amount_cents)}</span>
                 <div className="flex gap-1">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${e.description} »`} onClick={() => setEditing(e)}>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${e.description} »`} onClick={() => edit({ kind: "expense", item: e })}>
                     <Pencil />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label={`Supprimer « ${e.description} »`} onClick={() => onDelete(e)}>
@@ -189,48 +132,6 @@ export function ExpensesTab() {
       </Panel>
 
       <RecurringPanel />
-
-      <FormDialog
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing === "new" ? "Ajouter une dépense" : "Modifier la dépense"}
-        schema={expenseSchema}
-        pending={save.isPending}
-        onSubmit={(values) => save.mutate({ id: editing && editing !== "new" ? editing.id : undefined, values }, { onSuccess: () => setEditing(null) })}
-      >
-        {(errors) => {
-          const e = editing === "new" ? null : editing
-          return (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Montant (€)" error={errors.amount_cents}>
-                  <Input name="amount_cents" inputMode="decimal" defaultValue={moneyInput(e?.amount_cents)} autoFocus />
-                </Field>
-                <Field label="Date" error={errors.spent_on}>
-                  <Input type="date" name="spent_on" defaultValue={e?.spent_on ?? new Date().toISOString().slice(0, 10)} />
-                </Field>
-              </div>
-              <Field label="Description" error={errors.description}>
-                <Input name="description" placeholder="ex. Courses de la semaine" defaultValue={e?.description ?? ""} maxLength={200} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Catégorie" error={errors.category}>
-                  <CategorySelect value={e?.category} />
-                </Field>
-                <Field label="Sous-catégorie (facultatif)" error={errors.subcategory}>
-                  <Input name="subcategory" placeholder="ex. Alimentation" defaultValue={e?.subcategory ?? ""} maxLength={80} />
-                </Field>
-                <Field label="Moyen de paiement (facultatif)" error={errors.payment_method}>
-                  <Input name="payment_method" placeholder="ex. Carte" defaultValue={e?.payment_method ?? ""} maxLength={40} />
-                </Field>
-              </div>
-              <Field label="Note (facultatif)" error={errors.note}>
-                <Textarea name="note" rows={2} defaultValue={e?.note ?? ""} />
-              </Field>
-            </>
-          )
-        }}
-      </FormDialog>
     </>
   )
 }
@@ -254,7 +155,7 @@ function RecurringPanel() {
       }
     >
       {data.recurring.length === 0 ? (
-        <Empty title="Aucune dépense récurrente" />
+        <Empty title="Aucune dépense récurrente">Loyer, abonnements… : créez-les une fois, elles seront proposées chaque mois.</Empty>
       ) : (
         <ul className="divide-y" aria-label="Dépenses récurrentes">
           {data.recurring.map((r) => {
@@ -347,10 +248,8 @@ function RecurringPanel() {
               <Field label="Description" error={errors.description}>
                 <Input name="description" placeholder="ex. Loyer" defaultValue={r?.description ?? ""} maxLength={200} />
               </Field>
+              <CategoryPicker value={r?.category} error={errors.category} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Catégorie" error={errors.category}>
-                  <CategorySelect value={r?.category} />
-                </Field>
                 <Field label="Sous-catégorie (facultatif)" error={errors.subcategory}>
                   <Input name="subcategory" defaultValue={r?.subcategory ?? ""} maxLength={80} />
                 </Field>

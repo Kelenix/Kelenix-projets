@@ -1,6 +1,6 @@
 "use client"
 
-import { Minus, Plus, Trash2 } from "lucide-react"
+import { Minus, Pencil, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/confirm"
@@ -16,8 +16,9 @@ import { cn } from "@/lib/utils"
 import { SavingsArea } from "./charts"
 import { Empty, FormDialog, Meter, moneyInput, Panel, StatCard, useFinanceContext } from "./ui"
 
+/** Fonds d'urgence (enveloppe Stabilité) : solde, objectif, couverture, versements et retraits. */
 export function StabilityTab() {
-  const { data, month, money, settings } = useFinanceContext()
+  const { data, month, money, settings, edit } = useFinanceContext()
   const save = useSaveFinance("fin_savings_movements", "Mouvement enregistré.")
   const remove = useDeleteFinance("fin_savings_movements", "Mouvement supprimé.")
   const saveSettings = useSaveSettings()
@@ -25,12 +26,19 @@ export function StabilityTab() {
   const [kind, setKind] = useState<"deposit" | "withdrawal" | null>(null)
   const [goalInput, setGoalInput] = useState(moneyInput(settings.emergency_goal_cents))
 
-  const balance = emergencyBalance(data.savings)
+  const balance = emergencyBalance(data)
   const goal = settings.emergency_goal_cents
   const coverage = coverageMonths(data, month)
   const summary = monthSummary(month, data)
-  const rows = monthRange(addMonths(month, -11), month).map((m) => ({ month: m, balance: emergencyBalance(data.savings, m) }))
+  const rows = monthRange(addMonths(month, -11), month).map((m) => ({ month: m, balance: emergencyBalance(data, m) }))
   const progress = goal ? Math.min(100, Math.round((balance / goal) * 100)) : null
+  // Versements et retraits, plus les dépenses Stabilité (argent mis de côté), du plus récent au plus ancien.
+  const movements = [
+    ...data.savings.map((s) => ({ key: s.id, date: s.occurred_on, label: s.kind === "deposit" ? "Versement" : "Retrait", note: s.note, cents: s.kind === "deposit" ? s.amount_cents : -s.amount_cents, savings: s, expense: null })),
+    ...data.expenses
+      .filter((e) => e.category === "stability")
+      .map((e) => ({ key: e.id, date: e.spent_on, label: "Dépense Stabilité", note: e.description, cents: e.amount_cents, savings: null, expense: e })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
 
   function saveGoal(e: React.FormEvent) {
     e.preventDefault()
@@ -58,7 +66,7 @@ export function StabilityTab() {
         </StatCard>
         <StatCard label="Budget Stabilité du mois" value={money(summary.budget.stability)} accent="stability">
           <span className="text-xs text-muted-foreground">
-            Versé ce mois : {money(summary.savingsDeposits)} · reste {money(summary.remaining.stability)}
+            Mis de côté ce mois : {money(summary.consumed.stability)} · reste {money(summary.remaining.stability)}
           </span>
         </StatCard>
       </div>
@@ -89,34 +97,40 @@ export function StabilityTab() {
         </Panel>
       </div>
 
-      <Panel title="Historique des mouvements">
-        {data.savings.length === 0 ? (
-          <Empty title="Aucun mouvement" action={<Button onClick={() => setKind("deposit")}>Enregistrer un versement</Button>}>
-            Vos versements et retraits sur le fonds d&apos;urgence apparaîtront ici.
+      <Panel title="Mouvements du fonds d'urgence">
+        {movements.length === 0 ? (
+          <Empty title="Aucun mouvement">
+            Vos versements, retraits et dépenses de type Stabilité apparaîtront ici.
           </Empty>
         ) : (
           <ul className="divide-y text-sm" aria-label="Mouvements du fonds d'urgence">
-            {data.savings.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-3 py-2">
-                <span className="w-28 text-muted-foreground">{formatDate(s.occurred_on)}</span>
+            {movements.map((m) => (
+              <li key={m.key} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="w-28 text-muted-foreground">{formatDate(m.date)}</span>
                 <span className="min-w-0 flex-1 truncate">
-                  {s.kind === "deposit" ? "Versement" : "Retrait"}
-                  {s.note && <span className="text-muted-foreground"> · {s.note}</span>}
+                  {m.label}
+                  {m.note && <span className="text-muted-foreground"> · {m.note}</span>}
                 </span>
-                <span className={cn("font-medium tabular-nums", s.kind === "withdrawal" && "text-destructive")}>
-                  {s.kind === "withdrawal" ? "−" : "+"}
-                  {money(s.amount_cents)}
+                <span className={cn("font-medium tabular-nums", m.cents < 0 && "text-destructive")}>
+                  {m.cents < 0 ? "−" : "+"}
+                  {money(Math.abs(m.cents))}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Supprimer ce mouvement"
-                  onClick={async () => {
-                    if (await confirm({ title: "Supprimer ce mouvement ?", description: "Le solde sera recalculé.", confirmLabel: "Supprimer", destructive: true })) remove.mutate(s.id)
-                  }}
-                >
-                  <Trash2 />
-                </Button>
+                {m.expense ? (
+                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier la dépense « ${m.expense.description} »`} onClick={() => edit({ kind: "expense", item: m.expense })}>
+                    <Pencil />
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Supprimer ce mouvement"
+                    onClick={async () => {
+                      if (await confirm({ title: "Supprimer ce mouvement ?", description: "Le solde sera recalculé.", confirmLabel: "Supprimer", destructive: true })) remove.mutate(m.key)
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

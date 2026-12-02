@@ -18,6 +18,7 @@ import { Empty, FormDialog, Panel, StatCard, useFinanceContext } from "./ui"
 
 type Dialog = { type: "asset" } | { type: "movement"; assetId?: string } | { type: "valuation"; assetId?: string } | null
 
+/** Investissements (enveloppe Croissance) : actifs, versements, retraits et valeurs. */
 export function GrowthTab() {
   const { data, month, money } = useFinanceContext()
   const saveAsset = useSaveFinance("fin_assets", "Actif ajouté.")
@@ -32,9 +33,10 @@ export function GrowthTab() {
   const rows = monthRange(addMonths(month, -11), month).map((m) => {
     const inMonth = data.investments.filter((i) => i.occurred_on.slice(0, 7) === m.slice(0, 7))
     const p = portfolio(data, m)
+    const expensed = data.expenses.filter((e) => e.category === "growth" && e.spent_on.slice(0, 7) === m.slice(0, 7))
     return {
       month: m,
-      contributions: inMonth.filter((i) => i.kind === "contribution").reduce((s, i) => s + i.amount_cents, 0),
+      contributions: [...inMonth.filter((i) => i.kind === "contribution"), ...expensed].reduce((s, i) => s + i.amount_cents, 0),
       withdrawals: inMonth.filter((i) => i.kind === "withdrawal").reduce((s, i) => s + i.amount_cents, 0),
       net: p.net,
       value: p.value,
@@ -47,7 +49,10 @@ export function GrowthTab() {
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Sommes investies (versements − retraits)" value={money(total.net)} accent="growth">
-          <span className="text-xs text-muted-foreground">Sur 12 mois : {money(year, true)}</span>
+          <span className="text-xs text-muted-foreground">
+            Sur 12 mois : {money(year, true)}
+            {total.expensed > 0 && ` · dont ${money(total.expensed)} de dépenses Croissance`}
+          </span>
         </StatCard>
         <StatCard label="Valeur actuelle renseignée" value={total.value === null ? "Non renseignée" : money(total.value)}>
           <span className="text-xs text-muted-foreground">
@@ -91,7 +96,7 @@ export function GrowthTab() {
         }
       >
         {total.assets.length === 0 ? (
-          <Empty title="Aucun actif suivi" action={<Button onClick={() => setDialog({ type: "asset" })}>Ajouter un actif</Button>}>
+          <Empty title="Aucun actif suivi">
             Ajoutez un actif (ETF, actions, projet…) puis enregistrez vos versements et, si vous la connaissez, sa valeur.
           </Empty>
         ) : (

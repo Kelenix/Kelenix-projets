@@ -43,7 +43,7 @@ export function GoalsTab() {
       }
     >
       {data.goals.length === 0 ? (
-        <Empty title="Aucun objectif" action={<Button onClick={() => open("new")}>Définir un objectif</Button>}>
+        <Empty title="Aucun objectif">
           Par exemple : constituer 6 mois de réserve, financer un projet, un apport immobilier.
         </Empty>
       ) : (
