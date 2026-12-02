@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-026 — Next.js 16.4.4 → 16.4.5 (correctifs de sécurité)
+
+- **Date** : 2026-12-02
+- **Statut** : Accepté
+- **Décideur** : Claude (rôles : security-engineer, devops-engineer)
+- **Contexte** : `next build` s'arrêtait avec `SecurityFatalError` et le serveur de dev signalait 16.4.4 comme vulnérable. 16.4.4 est concerné par 7 avis « moderate » publiés le 2026-11-03 (GHSA-mfr8-8qww-v76h, -vc7v-qv4w-wrv8, -vvgp-ww4w-46vf, -rhh4-g77r-r9qj, -pc58-hwjq-p385, -7qx7-33qx-rqx2, -f3mh-rxg3-f5g2), tous corrigés en 16.4.5.
+- **Décision** : `next` et `eslint-config-next` épinglés en **16.4.5**, la release de sécurité. Lockfile limité aux paquets Next.js (`next`, `eslint-config-next`, `@next/env`, `@next/eslint-plugin-next`, `@next/swc-*`) : les autres dépendances gardent leur version verrouillée.
+- **Alternatives écartées** : 16.4.6 (backport sans correctif de sécurité, qui change le comportement : compression automatique des réponses des route handlers) ; `pnpm up` seul (il remontait aussi sharp, typescript-eslint, rolldown, Babel…).
+- **Conséquences** : `pnpm audit` ne signale plus rien sur `next`. Restent des avis sur l'outillage de développement (`cross-spawn` via `eslint`, `minimatch` via `eslint-config-next`), absents de l'image de production, à traiter à part.
+- **Impact** : sécurité
+
+---
+
 ## ADR-025 — Finances simplifiées : une répartition qui s'applique partout, saisie unique, légende des types
 
 - **Date** : 2026-12-02
