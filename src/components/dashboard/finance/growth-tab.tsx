@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { formatDate, todayISO } from "@/lib/domain"
-import { addMonths, ASSET_TYPES, monthRange, portfolio } from "@/lib/finance"
+import { addMonths, ASSET_TYPES, monthRange, portfolio, unspentBudgets } from "@/lib/finance"
 import { useDeleteFinance, useSaveFinance } from "@/lib/finance-queries"
 import { assetSchema, investmentSchema, valuationSchema } from "@/lib/finance-schemas"
 import { cn } from "@/lib/utils"
@@ -30,6 +30,8 @@ export function GrowthTab() {
   const [dialog, setDialog] = useState<Dialog>(null)
 
   const total = portfolio(data)
+  // Budget Croissance pas encore investi : jamais compté dans les sommes investies (ADR-028).
+  const toInvest = unspentBudgets(data)().growth
   const rows = monthRange(addMonths(month, -11), month).map((m) => {
     const inMonth = data.investments.filter((i) => i.occurred_on.slice(0, 7) === m.slice(0, 7))
     const p = portfolio(data, m)
@@ -47,12 +49,15 @@ export function GrowthTab() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Sommes investies (versements − retraits)" value={money(total.net)} accent="growth">
           <span className="text-xs text-muted-foreground">
             Sur 12 mois : {money(year, true)}
             {total.expensed > 0 && ` · dont ${money(total.expensed)} de dépenses Croissance`}
           </span>
+        </StatCard>
+        <StatCard label="À investir" value={money(toInvest)} accent="growth">
+          <span className="text-xs text-muted-foreground">Budget Croissance économisé, pas encore investi</span>
         </StatCard>
         <StatCard label="Valeur actuelle renseignée" value={total.value === null ? "Non renseignée" : money(total.value)}>
           <span className="text-xs text-muted-foreground">

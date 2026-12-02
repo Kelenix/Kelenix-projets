@@ -12,18 +12,19 @@ import {
   currentMonth,
   monthLabel,
   monthRange,
+  monthSavings,
   monthSummary,
   type FinanceData,
   type MonthSummary,
 } from "@/lib/finance"
 import type { Column, Report, Row } from "@/lib/reports"
 import { cn } from "@/lib/utils"
-import { CategoryDot, Panel, StatCard, useFinanceContext } from "./ui"
+import { CategoryDot, Panel, POSITIVE_TEXT, StatCard, useFinanceContext } from "./ui"
 
 const STATUS = { current: "En cours", closed: "Clôturé", upcoming: "À venir" } as const
 const statusOf = (month: string, now = currentMonth()) => (month === now ? "current" : month < now ? "closed" : "upcoming")
-/** Mis de côté : versements et dépenses des enveloppes Stabilité et Croissance. */
-const paid = (s: MonthSummary) => s.consumed.stability + s.consumed.growth
+/** Économisé : budgets Stabilité et Croissance, plus le reste des budgets Essentiels et Récompense (ADR-028). */
+const saved = (s: MonthSummary) => monthSavings(s).total
 
 /** Années proposées : les années récentes, plus toutes celles qui contiennent des opérations. */
 export function yearsWithData(data: FinanceData, selected: number) {
@@ -45,8 +46,7 @@ function yearReport(year: number, rows: MonthSummary[]): Report {
     { key: "income", label: "Revenu", kind: "money" },
     ...CATEGORIES.map((c) => ({ key: c, label: `Budget ${CATEGORY_LABELS[c].toLowerCase()}`, kind: "money" as const })),
     { key: "expenses", label: "Dépenses", kind: "money" },
-    { key: "paid", label: "Mis de côté", kind: "money" },
-    { key: "available", label: "Solde disponible", kind: "money" },
+    { key: "saved", label: "Économisé", kind: "money" },
     { key: "status", label: "Statut", kind: "text" },
   ]
   const toRow = (s: MonthSummary): Row =>
@@ -56,8 +56,7 @@ function yearReport(year: number, rows: MonthSummary[]): Report {
           income: s.income,
           ...Object.fromEntries(CATEGORIES.map((c) => [c, s.budget[c]])),
           expenses: s.expenses,
-          paid: paid(s),
-          available: s.available,
+          saved: saved(s),
           status: STATUS[statusOf(s.month)],
         }
       : { month: monthLabel(s.month), status: `${STATUS[statusOf(s.month)]} · aucune donnée` }
@@ -72,8 +71,7 @@ function yearReport(year: number, rows: MonthSummary[]): Report {
       income: sum((s) => s.income),
       ...Object.fromEntries(CATEGORIES.map((c) => [c, sum((s) => s.budget[c])])),
       expenses: sum((s) => s.expenses),
-      paid: sum(paid),
-      available: sum((s) => s.available),
+      saved: sum(saved),
     },
     note: "Les mois sans aucune opération sont signalés « aucune donnée » et ne sont pas comptés à zéro dans les moyennes.",
   }
@@ -133,15 +131,15 @@ export function HistoryTab() {
         <StatCard label={`Dépenses ${year}`} value={money(total((s) => s.expenses))}>
           <span className="text-xs text-muted-foreground">Moyenne : {money(average((s) => s.expenses))} / mois renseigné</span>
         </StatCard>
-        <StatCard label="Mis de côté (épargne et investissements)" value={money(total(paid))}>
-          <span className="text-xs text-muted-foreground">Moyenne : {money(average(paid))}</span>
+        <StatCard label={`Économisé en ${year}`} value={money(total(saved))}>
+          <span className="text-xs text-muted-foreground">Moyenne : {money(average(saved))} / mois renseigné</span>
         </StatCard>
         <StatCard label="Mois renseignés" value={`${filled.length} / 12`} />
       </div>
 
       <Panel title={`Historique ${year}`} description="Ouvrez un mois pour voir son détail. Un mois sans opération n'est pas un mois à zéro.">
         <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-          <table className="w-full min-w-[960px] text-sm whitespace-nowrap">
+          <table className="w-full min-w-[860px] text-sm whitespace-nowrap">
             <caption className="sr-only">Historique financier {year}</caption>
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
@@ -155,8 +153,7 @@ export function HistoryTab() {
                   </th>
                 ))}
                 <th scope="col" className="px-2 py-2 text-right font-medium">Dépenses</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">Mis de côté</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">Solde disponible</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Économisé</th>
                 <th scope="col" className="py-2 pl-2 font-medium">Statut</th>
               </tr>
             </thead>
@@ -187,11 +184,12 @@ export function HistoryTab() {
                             </td>
                           ))}
                           <td className="px-2 py-2 text-right tabular-nums">{money(s.expenses)}</td>
-                          <td className="px-2 py-2 text-right tabular-nums">{money(paid(s))}</td>
-                          <td className={cn("px-2 py-2 text-right font-medium tabular-nums", s.available < 0 && "text-destructive")}>{money(s.available)}</td>
+                          <td className={cn("px-2 py-2 text-right font-medium tabular-nums", saved(s) < 0 ? "text-destructive" : saved(s) > 0 && POSITIVE_TEXT)}>
+                            {money(saved(s))}
+                          </td>
                         </>
                       ) : (
-                        <td colSpan={8} className="px-2 py-2 text-center text-xs text-muted-foreground italic">
+                        <td colSpan={7} className="px-2 py-2 text-center text-xs text-muted-foreground italic">
                           Aucune donnée enregistrée
                         </td>
                       )}
@@ -208,7 +206,7 @@ export function HistoryTab() {
                     </tr>
                     {expanded && (
                       <tr>
-                        <td colSpan={10} className="bg-muted/30 px-3 py-3">
+                        <td colSpan={9} className="bg-muted/30 px-3 py-3 whitespace-normal">
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {CATEGORIES.map((c) => (
                               <div key={c} className="text-xs">
@@ -218,6 +216,7 @@ export function HistoryTab() {
                                 <p className="text-muted-foreground tabular-nums">
                                   Budget {money(s.budget[c])} · consommé {money(s.consumed[c])} · reste {money(s.remaining[c])}
                                 </p>
+                                <p className="tabular-nums">Économisé : {money(monthSavings(s).saved[c])}</p>
                               </div>
                             ))}
                           </div>
@@ -249,8 +248,7 @@ export function HistoryTab() {
                   </td>
                 ))}
                 <td className="px-2 py-2 text-right tabular-nums">{money(total((s) => s.expenses))}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{money(total(paid))}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{money(total((s) => s.available))}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{money(total(saved))}</td>
                 <td />
               </tr>
               <tr className="bg-muted/20 text-xs text-muted-foreground">
@@ -262,8 +260,7 @@ export function HistoryTab() {
                   </td>
                 ))}
                 <td className="px-2 py-2 text-right tabular-nums">{money(average((s) => s.expenses))}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{money(average(paid))}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{money(average((s) => s.available))}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{money(average(saved))}</td>
                 <td />
               </tr>
             </tfoot>
