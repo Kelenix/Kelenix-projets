@@ -59,6 +59,7 @@
 
 ## Journal de session
 
+- 2026-12-02 — Outillage de développement : cross-spawn 7.1.2, typescript-eslint 8.73.0, shadcn 4.23.1 (ADR-027) ; `pnpm audit` sans vulnérabilité.
 - 2026-12-02 — Next.js et eslint-config-next 16.4.4 → 16.4.5 (7 avis de sécurité corrigés, ADR-026) ; lint, types, tests et build verts.
 - 2026-12-02 — Finances simplifiées (ADR-025) : répartition enregistrée en un clic pour tous les mois / à partir d'un mois / un seul mois, toujours appliquée au mois affiché ; 6 onglets dans l'ordre d'usage ; ajout de revenu et de dépense à un seul endroit ; légende des 4 types de dépense ; dépenses Stabilité et Croissance reprises dans l'épargne et les investissements.
 - 2026-11-05 — Calendrier des tâches, tags, absences et jours fériés, sessions oubliées, validation et facturation des heures, journal d'audit.
