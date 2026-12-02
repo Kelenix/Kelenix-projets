@@ -50,19 +50,19 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 /** Légende des enveloppes : à quoi sert chacune, avec des exemples de dépenses. */
 export const CATEGORY_INFO: Record<Category, { purpose: string; examples: string }> = {
   growth: {
-    purpose: "Faire grandir votre patrimoine. Compté dans vos investissements.",
+    purpose: "Faire grandir votre patrimoine. Ce que vous n'investissez pas reste « à investir ».",
     examples: "ETF, actions, projet entrepreneurial, immobilier, formation",
   },
   stability: {
-    purpose: "Mettre de l'argent de côté pour les imprévus. Ajouté à votre fonds d'urgence.",
+    purpose: "Mettre de l'argent de côté pour les imprévus. Tout ce budget va dans votre fonds d'urgence.",
     examples: "Fonds d'urgence, épargne de précaution",
   },
   essentials: {
-    purpose: "Payer l'indispensable du quotidien.",
+    purpose: "Payer l'indispensable du quotidien. Ce qui n'est pas dépensé est économisé.",
     examples: "Loyer, courses, transport, énergie, Internet, téléphone, santé",
   },
   reward: {
-    purpose: "Vous faire plaisir, sans culpabiliser.",
+    purpose: "Vous faire plaisir, sans culpabiliser. Ce qui n'est pas dépensé est économisé.",
     examples: "Restaurants, sorties, voyages, loisirs, shopping",
   },
 }
@@ -290,18 +290,63 @@ const expensesOf = (data: Pick<FinanceData, "expenses">, category: Category, unt
   return sum(data.expenses.filter((e) => e.category === category && e.spent_on < end), (e) => e.amount_cents)
 }
 
+// ─── Épargne (ADR-028) ──────────────────────────────────────────────────────
+/**
+ * Ce qu'un mois a économisé : tout ce qui n'est pas consommé. Les budgets Stabilité et Croissance sont
+ * épargnés en entier (fonds d'urgence ; investi ou à investir) ; le reste des budgets Essentiels et
+ * Récompense est de l'épargne libre (négatif : dépassement, pris sur l'épargne).
+ */
+export function monthSavings(s: MonthSummary) {
+  const saved: Record<Category, number> = {
+    growth: s.budget.growth,
+    stability: s.budget.stability,
+    essentials: s.remaining.essentials,
+    reward: s.remaining.reward,
+  }
+  const total = sum(CATEGORIES, (c) => saved[c])
+  return { saved, total, rate: s.income > 0 ? Math.round((total / s.income) * 100) : null }
+}
+
+type Unspent = { stability: number; growth: number }
+/**
+ * Budgets Stabilité pas encore versés et Croissance pas encore investis, cumulés de mois en mois ; la
+ * fonction renvoyée donne leur montant à la fin d'un mois (ou à ce jour). Chaque mois ajoute son budget ;
+ * ses versements, dépenses et investissements puisent d'abord dans ce reste (aucun double comptage),
+ * seul l'excédent venant d'ailleurs. Seuls les mois contenant une opération sont parcourus.
+ */
+export function unspentBudgets(data: FinanceData): (untilMonth?: string) => Unspent {
+  const months = new Set([
+    ...data.incomes.map((i) => monthOf(i.received_on)),
+    ...data.expenses.map((e) => monthOf(e.spent_on)),
+    ...data.savings.map((s) => monthOf(s.occurred_on)),
+    ...data.investments.map((i) => monthOf(i.occurred_on)),
+    ...data.transfers.flatMap((t) => [t.month, addMonths(t.month, 1)]),
+  ])
+  let pool: Unspent = { stability: 0, growth: 0 }
+  const steps = [...months].sort().map((month) => {
+    const s = monthSummary(month, data)
+    pool = {
+      stability: Math.max(0, pool.stability + s.budget.stability - s.consumed.stability),
+      growth: Math.max(0, pool.growth + s.budget.growth - s.consumed.growth),
+    }
+    return { month, pool }
+  })
+  return (untilMonth) => steps.findLast((s) => !untilMonth || s.month <= untilMonth)?.pool ?? { stability: 0, growth: 0 }
+}
+
 // ─── Stabilité ──────────────────────────────────────────────────────────────
 /**
  * Solde du fonds d'urgence à la fin du mois donné (ou à ce jour) : versements − retraits, plus les
- * dépenses saisies dans l'enveloppe Stabilité (de l'argent mis de côté).
+ * dépenses saisies dans l'enveloppe Stabilité, plus le budget Stabilité pas encore versé (compté dès
+ * réception du revenu). `unspent` évite de recalculer les budgets non versés à chaque mois d'une série.
  */
-export function emergencyBalance(data: Pick<FinanceData, "savings" | "expenses">, untilMonth?: string) {
+export function emergencyBalance(data: FinanceData, untilMonth?: string, unspent = unspentBudgets(data)) {
   const end = untilMonth ? lastDay(untilMonth) : "9999-12-31"
   const movements = sum(
     data.savings.filter((s) => s.occurred_on < end),
     (s) => (s.kind === "deposit" ? s.amount_cents : -s.amount_cents)
   )
-  return movements + expensesOf(data, "stability", untilMonth)
+  return movements + expensesOf(data, "stability", untilMonth) + unspent(untilMonth).stability
 }
 
 /** Mois de dépenses essentielles couverts : solde / moyenne des dépenses essentielles des 3 derniers mois renseignés. */

@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2, PiggyBank } from "lucide-react"
 import { createContext, useContext, useState, type ReactNode } from "react"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ import {
   currentMonth,
   formatMoney,
   monthLabel,
+  monthSavings,
   type Category,
   type Expense,
   type FinanceData,
@@ -160,41 +161,79 @@ export function Meter({ value, max, threshold = 80, label, color }: {
 
 export const formatPct = (n: number) => String(n).replace(".", ",")
 
+/** Texte vert lisible en clair comme en sombre (montant positif, évolution favorable). */
+export const POSITIVE_TEXT = "text-[oklch(0.45_0.12_155)] dark:text-success"
+
+/** Où va ce qui est économisé dans une enveloppe (ADR-028). */
+function savedNote(c: Category, summary: MonthSummary, money: (cents: number) => string) {
+  if (c === "stability") return "ajouté au fonds d'urgence"
+  if (c !== "growth") return null
+  const toInvest = summary.remaining.growth
+  return toInvest <= 0 ? "investi" : summary.consumed.growth > 0 ? `dont ${money(toInvest)} à investir` : "à investir"
+}
+
 /**
- * Les 4 enveloppes du mois : part de la répartition, budget, consommé et reste. Avec `legend`,
- * chaque enveloppe explique aussi à quoi elle sert, avec des exemples de dépenses.
+ * Les 4 enveloppes du mois : part de la répartition, budget, consommé, reste et montant économisé,
+ * puis le total économisé du mois. Avec `legend`, chaque enveloppe explique aussi à quoi elle sert,
+ * avec des exemples de dépenses.
  */
 export function Envelopes({ summary, legend = false }: { summary: MonthSummary; legend?: boolean }) {
   const { money, settings } = useFinanceContext()
+  const savings = monthSavings(summary)
+  const ongoing = summary.month === currentMonth()
+  const savedLabel = ongoing ? "Économisé à date" : "Économisé"
   return (
-    <ul aria-label="Enveloppes du mois" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {CATEGORIES.map((c) => {
-        const over = summary.consumed[c] > summary.budget[c]
-        return (
-          <li key={c} className="flex flex-col gap-1.5 rounded-lg border p-3">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <CategoryDot category={c} /> {CATEGORY_LABELS[c]}
-              <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{formatPct(summary.rule[c])} %</span>
-            </p>
-            {legend && (
-              <p className="text-xs text-muted-foreground">
-                {CATEGORY_INFO[c].purpose}
-                <span className="mt-0.5 block">Ex. : {CATEGORY_INFO[c].examples}.</span>
+    <>
+      <ul aria-label="Enveloppes du mois" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {CATEGORIES.map((c) => {
+          const over = summary.consumed[c] > summary.budget[c]
+          const saved = savings.saved[c]
+          const note = saved > 0 ? savedNote(c, summary, money) : null
+          return (
+            <li key={c} className="flex flex-col gap-1.5 rounded-lg border p-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <CategoryDot category={c} /> {CATEGORY_LABELS[c]}
+                <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{formatPct(summary.rule[c])} %</span>
               </p>
-            )}
-            <div className="mt-auto space-y-1.5 pt-1">
-              <Meter value={summary.consumed[c]} max={summary.budget[c]} threshold={settings.alert_threshold} label={`Budget ${CATEGORY_LABELS[c]} utilisé`} color={CATEGORY_COLOR[c]} />
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {money(summary.consumed[c])} / {money(summary.budget[c])}
-                <span className={cn("ml-1 font-medium", over ? "text-destructive" : "text-foreground")}>
-                  · {over ? `dépassé de ${money(summary.consumed[c] - summary.budget[c])}` : `reste ${money(summary.remaining[c])}`}
-                </span>
-              </p>
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+              {legend && (
+                <p className="text-xs text-muted-foreground">
+                  {CATEGORY_INFO[c].purpose}
+                  <span className="mt-0.5 block">Ex. : {CATEGORY_INFO[c].examples}.</span>
+                </p>
+              )}
+              <div className="mt-auto space-y-1.5 pt-1">
+                <Meter value={summary.consumed[c]} max={summary.budget[c]} threshold={settings.alert_threshold} label={`Budget ${CATEGORY_LABELS[c]} utilisé`} color={CATEGORY_COLOR[c]} />
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {money(summary.consumed[c])} / {money(summary.budget[c])}
+                  <span className={cn("ml-1 font-medium", over ? "text-destructive" : "text-foreground")}>
+                    · {over ? `dépassé de ${money(summary.consumed[c] - summary.budget[c])}` : `reste ${money(summary.remaining[c])}`}
+                  </span>
+                </p>
+                <p className="text-xs tabular-nums">
+                  <span className="text-muted-foreground">{savedLabel} : </span>
+                  <span className={cn("font-semibold", saved < 0 ? "text-destructive" : saved > 0 && POSITIVE_TEXT)}>{money(saved)}</span>
+                  {note && <span className="text-muted-foreground"> · {note}</span>}
+                </p>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3">
+        <PiggyBank className="size-4 text-muted-foreground" aria-hidden />
+        <p className="text-sm font-medium first-letter:uppercase">
+          {savedLabel} en {monthLabel(summary.month)}
+        </p>
+        <p className={cn("text-lg font-semibold tabular-nums", savings.total < 0 ? "text-destructive" : savings.total > 0 && POSITIVE_TEXT)}>
+          {money(savings.total)}
+        </p>
+        {savings.rate !== null && <p className="text-xs text-muted-foreground">soit {savings.rate} % de vos revenus reçus</p>}
+        <p className="w-full text-xs text-muted-foreground">
+          Budgets Stabilité et Croissance mis de côté en entier, plus ce qui reste des budgets Essentiels et Récompense
+          {ongoing && " ; le mois n'est pas terminé, ce montant évolue avec vos prochaines dépenses"}.
+        </p>
+      </div>
+    </>
   )
 }
 
