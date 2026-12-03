@@ -178,7 +178,7 @@ function TaskDetails({ task }: { task: Task }) {
             <Input
               key={task.estimated_minutes ?? "none"}
               inputMode="decimal"
-              placeholder="—"
+              placeholder="Ex. 2,5"
               defaultValue={hoursInput(task.estimated_minutes)}
               onBlur={(e) => saveHours(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -282,14 +282,14 @@ function Assignees({ task, members }: { task: Task; members: Profile[] }) {
                         key={r.estimated_minutes ?? "none"}
                         aria-label={`Temps estimé de ${name} (heures)`}
                         inputMode="decimal"
-                        placeholder="—"
+                        placeholder="Ex. 2,5"
                         defaultValue={hoursInput(r.estimated_minutes)}
                         onBlur={(e) => saveEstimate(r.user_id, r.estimated_minutes, e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                         className="h-8 w-20"
                       />
                     </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">{r.actual > 0 ? formatDuration(r.actual) : "—"}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{r.actual > 0 ? formatDuration(r.actual) : "0 min"}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums">
                       <Gap estimated={r.estimated_minutes === null ? null : r.estimated_minutes * 60_000} actual={r.actual} />
                     </td>
@@ -311,7 +311,7 @@ function Assignees({ task, members }: { task: Task; members: Profile[] }) {
               <tfoot>
                 <tr className="border-t bg-muted/40 text-xs font-medium">
                   <th scope="row" className="px-3 py-2 text-left">Équipe</th>
-                  <td className="px-2 py-2 tabular-nums">{estimated > 0 ? formatDuration(estimated) : "—"}</td>
+                  <td className="px-2 py-2 tabular-nums">{estimated > 0 ? formatDuration(estimated) : "Non estimé"}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{formatDuration(rows.reduce((sum, r) => sum + r.actual, 0))}</td>
                   <td colSpan={2} />
                 </tr>

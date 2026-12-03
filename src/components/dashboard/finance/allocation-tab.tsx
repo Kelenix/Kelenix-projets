@@ -108,7 +108,7 @@ function RuleEditor() {
         ))}
       </div>
       <p role="status" className={cn("mt-3 text-sm font-medium", total === 100 ? "text-muted-foreground" : "text-destructive")}>
-        Total : {formatPct(total)} %{total !== 100 && " — la somme doit être égale à 100 %."}
+        Total : {formatPct(total)} %{total !== 100 && ". La somme doit être égale à 100 %."}
         {summary.income > 0 && total === 100 && ` · ${money(summary.income)} reçus en ${label}`}
       </p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -175,7 +175,7 @@ function CarryOver() {
 
   return (
     <Panel
-      title={`Argent non utilisé — ${monthLabel(month)}`}
+      title={`Argent non utilisé (${monthLabel(month)})`}
       description="Reportez le reste d'une enveloppe sur le mois suivant, ou transférez-le vers Croissance ou Stabilité."
       actions={
         <Button variant="outline" disabled={leftovers.length === 0} onClick={() => setOpen(true)}>
@@ -263,7 +263,7 @@ function CarryFields({ categories, remaining, errors }: { categories: Category[]
         >
           {categories.map((c) => (
             <option key={c} value={c}>
-              {CATEGORY_LABELS[c]} — reste {money(remaining[c])}
+              {CATEGORY_LABELS[c]} · reste {money(remaining[c])}
             </option>
           ))}
         </NativeSelect>

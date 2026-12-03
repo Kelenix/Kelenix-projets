@@ -68,7 +68,7 @@ export function GrowthTab() {
           label="Gain ou perte estimé"
           value={
             total.gain === null ? (
-              "—"
+              "Non calculé"
             ) : (
               <span className={cn(total.gain < 0 ? "text-destructive" : "text-[oklch(0.45_0.12_155)] dark:text-success")}>{money(total.gain, true)}</span>
             )
@@ -132,7 +132,7 @@ export function GrowthTab() {
                       {a.valuedOn && <span className="block text-xs text-muted-foreground">au {formatDate(a.valuedOn)}</span>}
                     </td>
                     <td className={cn("py-2.5 pr-3 text-right tabular-nums", a.gain !== null && a.gain < 0 && "text-destructive")}>
-                      {a.gain === null ? "—" : money(a.gain, true)}
+                      {a.gain === null ? "Non calculé" : money(a.gain, true)}
                     </td>
                     <td className="py-2.5 text-right whitespace-nowrap">
                       <Button variant="ghost" size="sm" onClick={() => setDialog({ type: "movement", assetId: a.asset.id })}>

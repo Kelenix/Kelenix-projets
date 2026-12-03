@@ -1,7 +1,7 @@
 "use client"
 
-import { Check, FileUp, ListPlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react"
-import { useState } from "react"
+import { Check, FileUp, ListPlus, Pencil, Plus, Sparkles, Trash2, UserPlus, X } from "lucide-react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/confirm"
 import { Button } from "@/components/ui/button"
@@ -9,17 +9,22 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { useDeletePhase, useSavePhase } from "@/lib/client-project-queries"
 import { formatHours, HOURS_PER_DAY, parseHours, type Phase } from "@/lib/client-projects"
-import type { Task } from "@/lib/domain"
-import { useCreateTask, useDeleteTask, useUpdateTask } from "@/lib/queries"
+import type { Profile, Task } from "@/lib/domain"
+import { useCreateTask, useDeleteTask, useProfiles, useUpdateTask } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import { useDashboard } from "../state"
+import { AssigneeMenu } from "../tasks/card-actions"
 import type { ProjectRow } from "./section"
 
 /** Tâches du projet regroupées par phase ; « Modifier » ouvre le panneau de détail habituel. */
 export function TasksTab({ row, phases }: { row: ProjectRow; phases: Phase[] }) {
-  const { isOwner, canManage, openDialog } = useDashboard()
+  const { viewer, isOwner, canManage, openDialog } = useDashboard()
   const { project, tasks, progress } = row
   const manage = canManage(project.id)
+  const { data: profileList = [] } = useProfiles()
+  const profiles = useMemo(() => new Map(profileList.map((p) => [p.id, p])), [profileList])
+  // Une tâche ajoutée ici revient à son auteur, s'il est membre du projet (elle apparaît dans « Mes tâches »).
+  const assignee = project.member_ids.includes(viewer.id) ? viewer.id : null
   const savePhase = useSavePhase()
   const [addingPhase, setAddingPhase] = useState(false)
   const orphans = tasks.filter((t) => !t.phase_id || !phases.some((p) => p.id === t.phase_id))
@@ -94,13 +99,35 @@ export function TasksTab({ row, phases }: { row: ProjectRow; phases: Phase[] }) 
         </p>
       )}
       {groups.map((g) => (
-        <PhaseCard key={g.phase?.id ?? "none"} projectId={project.id} phase={g.phase} tasks={g.tasks} manage={manage} />
+        <PhaseCard
+          key={g.phase?.id ?? "none"}
+          projectId={project.id}
+          phase={g.phase}
+          tasks={g.tasks}
+          manage={manage}
+          profiles={profiles}
+          assignee={assignee}
+        />
       ))}
     </div>
   )
 }
 
-function PhaseCard({ projectId, phase, tasks, manage }: { projectId: string; phase: Phase | null; tasks: Task[]; manage: boolean }) {
+function PhaseCard({
+  projectId,
+  phase,
+  tasks,
+  manage,
+  profiles,
+  assignee,
+}: {
+  projectId: string
+  phase: Phase | null
+  tasks: Task[]
+  manage: boolean
+  profiles: Map<string, Profile>
+  assignee: string | null
+}) {
   const confirm = useConfirm()
   const savePhase = useSavePhase()
   const deletePhase = useDeletePhase()
@@ -156,21 +183,31 @@ function PhaseCard({ projectId, phase, tasks, manage }: { projectId: string; pha
       {tasks.length > 0 && (
         <ul className="divide-y">
           {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} manage={manage} />
+            <TaskRow key={task.id} task={task} manage={manage} profiles={profiles} />
           ))}
         </ul>
       )}
-      <AddTask projectId={projectId} phaseId={phase?.id ?? null} position={(tasks.at(-1)?.position ?? -1) + 1} phaseName={name} />
+      <AddTask
+        projectId={projectId}
+        phaseId={phase?.id ?? null}
+        position={(tasks.at(-1)?.position ?? -1) + 1}
+        phaseName={name}
+        assignee={assignee}
+      />
     </section>
   )
 }
 
-function TaskRow({ task, manage }: { task: Task; manage: boolean }) {
+const affectButton =
+  "inline-flex h-7 shrink-0 items-center gap-1 rounded-md border bg-card px-2 text-xs font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+
+function TaskRow({ task, manage, profiles }: { task: Task; manage: boolean; profiles: Map<string, Profile> }) {
   const { navigate } = useDashboard()
   const confirm = useConfirm()
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
   const done = task.status === "done"
+  const unassigned = !task.assignee_id && task.assignees.length === 0
 
   async function remove() {
     const ok = await confirm({
@@ -195,6 +232,14 @@ function TaskRow({ task, manage }: { task: Task; manage: boolean }) {
         {task.description && <p className="line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">{task.description}</p>}
       </div>
       {task.estimated_minutes ? <span className="shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">{formatHours(task.estimated_minutes / 60)}</span> : null}
+      {/* Avatars des affectés, ou « Affecter » tant que personne ne l'est. */}
+      {unassigned ? (
+        <AssigneeMenu task={task} profiles={profiles} className={affectButton} label={`Affecter « ${task.title} »`}>
+          <UserPlus className="size-3.5" aria-hidden /> Affecter
+        </AssigneeMenu>
+      ) : (
+        <AssigneeMenu task={task} profiles={profiles} />
+      )}
       <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${task.title} »`} onClick={() => navigate({ taskId: task.id })}>
         <Pencil />
       </Button>
@@ -208,7 +253,19 @@ function TaskRow({ task, manage }: { task: Task; manage: boolean }) {
 }
 
 /** Ajout rapide d'une tâche dans la phase : titre et heures estimées. */
-function AddTask({ projectId, phaseId, position, phaseName }: { projectId: string; phaseId: string | null; position: number; phaseName: string }) {
+function AddTask({
+  projectId,
+  phaseId,
+  position,
+  phaseName,
+  assignee,
+}: {
+  projectId: string
+  phaseId: string | null
+  position: number
+  phaseName: string
+  assignee: string | null
+}) {
   const createTask = useCreateTask()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
@@ -230,7 +287,7 @@ function AddTask({ projectId, phaseId, position, phaseName }: { projectId: strin
         if (!title.trim()) return toast.error("Le titre est obligatoire.")
         if (minutes === undefined) return toast.error("Indiquez un nombre d'heures valide (ex. 1,5).")
         createTask.mutate(
-          { project_id: projectId, phase_id: phaseId, title: title.trim().slice(0, 200), estimated_minutes: minutes, position },
+          { project_id: projectId, phase_id: phaseId, title: title.trim().slice(0, 200), estimated_minutes: minutes, position, assignee_id: assignee },
           { onSuccess: () => (setTitle(""), setHours("")) }
         )
       }}

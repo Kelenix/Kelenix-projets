@@ -9,7 +9,7 @@ import "./globals.css"
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: `${BRAND_FULL_NAME} — ${BRAND.tagline}`,
+  title: `${BRAND_FULL_NAME} · ${BRAND.tagline}`,
   description: "Gestion de projets pour freelances et petites équipes.",
   robots: { index: false, follow: false },
 }

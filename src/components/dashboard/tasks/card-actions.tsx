@@ -147,12 +147,15 @@ export function AssigneeMenu({
   profiles,
   children,
   className,
+  label = `Collaborateurs affectés à « ${task.title} »`,
 }: {
   task: Task
   profiles: Map<string, Profile>
   /** Contenu du déclencheur (par défaut : les avatars). */
   children?: React.ReactNode
   className?: string
+  /** Nom accessible du déclencheur. */
+  label?: string
 }) {
   const { data: projects = [] } = useProjects()
   const updateTask = useUpdateTask()
@@ -170,7 +173,7 @@ export function AssigneeMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger {...isolate} aria-label={`Collaborateurs affectés à « ${task.title} »`} className={className ?? trigger}>
+      <DropdownMenuTrigger {...isolate} aria-label={label} className={className ?? trigger}>
         {children ?? <AssigneeStack task={task} profiles={profiles} />}
       </DropdownMenuTrigger>
       <DropdownMenuContent {...isolate} align="end" className="max-h-72">

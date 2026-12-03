@@ -59,8 +59,8 @@ export function TaskCalendar({ tasks, profiles, onOpen }: { tasks: Task[]; profi
         {info.absent.length > 0 && (
           <p className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
             {info.absent.map((a) => (
-              <span key={a.id} title={`${name(a.user_id)} : ${ABSENCE_LABELS[a.kind as AbsenceKind]}`} className="rounded bg-muted px-1">
-                {compact ? initials(name(a.user_id)) : `${name(a.user_id)} — ${ABSENCE_LABELS[a.kind as AbsenceKind]}`}
+              <span key={a.id} title={`${name(a.user_id)} : ${ABSENCE_LABELS[a.kind as AbsenceKind]})`} className="rounded bg-muted px-1">
+                {compact ? initials(name(a.user_id)) : `${name(a.user_id)} (${ABSENCE_LABELS[a.kind as AbsenceKind]}`}
               </span>
             ))}
           </p>

@@ -191,7 +191,7 @@ export function WorkloadTable({ tasks, people }: { tasks: Task[]; people: Profil
               <td className="py-2.5 pr-4 text-right tabular-nums">{r.open}</td>
               <td className={cn("py-2.5 pr-4 text-right tabular-nums", r.late > 0 && "font-medium text-destructive")}>{r.late}</td>
               <td className="py-2.5 pr-4 text-right tabular-nums">
-                {r.remainingMs > 0 ? formatDuration(r.remainingMs) : "—"}
+                {r.remainingMs > 0 ? formatDuration(r.remainingMs) : "0 min"}
                 {r.unestimated > 0 && (
                   <span className="block text-xs text-muted-foreground">
                     + {r.unestimated} non estimée{r.unestimated > 1 ? "s" : ""}

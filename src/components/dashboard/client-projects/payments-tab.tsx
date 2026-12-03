@@ -249,7 +249,7 @@ function PaymentForm({
           <option value="">Hors tranche</option>
           {installments.map((i) => (
             <option key={i.id} value={i.id}>
-              {i.label} — {formatAmount(i.amount_cents, billing.currency)}
+              {i.label} · {formatAmount(i.amount_cents, billing.currency)}
             </option>
           ))}
         </NativeSelect>
