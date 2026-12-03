@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { budgetStatus, compareByDueDate, forgottenSession, frenchHolidays, monthGrid, isMilestoneLate, taskCounts, initials, isOverdue, normalize, projectProgress, todayISO, type Task } from "./domain"
+import { budgetStatus, compareByDueDate, compareByProject, forgottenSession, frenchHolidays, monthGrid, isMilestoneLate, taskCounts, initials, isOverdue, normalize, projectProgress, todayISO, type Task } from "./domain"
 
 const task = (over: Partial<Task>): Task => ({
   id: "1",
@@ -64,6 +64,21 @@ describe("compareByDueDate", () => {
       task({ id: "soon-high", due_date: "2026-11-05", priority: "high" }),
     ].sort(compareByDueDate)
     expect(sorted.map((t) => t.id)).toEqual(["soon-high", "soon-low", "late", "none"])
+  })
+})
+
+describe("compareByProject", () => {
+  it("projets par nom, puis phases et tâches dans l'ordre du cahier, tâches sans phase en dernier", () => {
+    const names = new Map([["web", "Site web"], ["app", "Application"]])
+    const phases = new Map([["cadrage", 0], ["dev", 1]])
+    const sorted = [
+      task({ id: "web-dev-1", project_id: "web", phase_id: "dev", position: 1 }),
+      task({ id: "web-libre", project_id: "web", phase_id: null, position: 0 }),
+      task({ id: "web-cadrage", project_id: "web", phase_id: "cadrage", position: 0 }),
+      task({ id: "app", project_id: "app", position: 3 }),
+      task({ id: "web-dev-0", project_id: "web", phase_id: "dev", position: 0 }),
+    ].sort(compareByProject(names, phases))
+    expect(sorted.map((t) => t.id)).toEqual(["app", "web-cadrage", "web-dev-0", "web-dev-1", "web-libre"])
   })
 })
 

@@ -98,6 +98,20 @@ export function compareByDueDate(a: Task, b: Task) {
   return TASK_PRIORITIES.indexOf(b.priority) - TASK_PRIORITIES.indexOf(a.priority)
 }
 
+/**
+ * Ordre du projet : projets par nom, puis phases dans leur ordre (tâches sans phase à la fin),
+ * puis tâches dans leur ordre au sein de la phase, enfin par date de création.
+ */
+export function compareByProject(projectNames: Map<string, string>, phasePositions: Map<string, number>) {
+  const phaseRank = (t: Task) => (t.phase_id ? (phasePositions.get(t.phase_id) ?? Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER)
+  return (a: Task, b: Task) =>
+    (projectNames.get(a.project_id) ?? "").localeCompare(projectNames.get(b.project_id) ?? "", "fr") ||
+    a.project_id.localeCompare(b.project_id) ||
+    phaseRank(a) - phaseRank(b) ||
+    a.position - b.position ||
+    a.created_at.localeCompare(b.created_at)
+}
+
 export function formatDate(iso: string | null) {
   if (!iso) return null
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number)
