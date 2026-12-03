@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-030 — Avis sans correctif dans une dépendance du SDK Anthropic
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté (complète ADR-029)
+- **Décideur** : l'utilisateur (« Oui, ignore-le »), mis en œuvre par Claude
+- **Contexte** : Le SDK `@anthropic-ai/sdk` (ADR-029, déjà en dernière version 1.16.0) dépend de `standardwebhooks`, qui tire `@stablelib/ed25519` 1.0.3. `pnpm audit --prod` (étape bloquante de la CI) y signale GHSA-x3ff-w252-2g7j (moyen : signature Ed25519 malléable). Aucune version corrigée n'existe. Dans le SDK, ce paquet ne sert qu'à vérifier les webhooks entrants (`resources/beta/webhooks`) ; l'application n'utilise aucun webhook.
+- **Décision** : ignorer cet avis, et lui seul, dans `pnpm-workspace.yaml` (`auditConfig.ignoreGhsas`). L'audit reste bloquant pour toute autre vulnérabilité.
+- **Alternatives écartées** : abaisser le seuil de l'audit (`--audit-level high`, masquerait d'autres avis) ; appeler l'API sans le SDK (plus de code, perte du repli automatique et de la validation des sorties) ; `overrides` vers un paquet inexistant ou modifié.
+- **Conséquences** : à réexaminer si l'application reçoit un jour des webhooks d'Anthropic, ou dès qu'une version corrigée paraît (retirer alors l'exception).
+- **Impact** : sécurité (décision de l'utilisateur)
+
+---
+
 ## ADR-029 — « Projets clients » : un seul module projet, argent du client et import par l'IA
 
 - **Date** : 2026-12-03
