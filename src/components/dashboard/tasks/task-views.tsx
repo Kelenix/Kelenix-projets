@@ -5,7 +5,8 @@ import { useMemo, useState, type ReactNode } from "react"
 import { EmptyState } from "@/components/empty-state"
 import { NativeSelect } from "@/components/native-select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { compareByDueDate, isOverdue, type Task } from "@/lib/domain"
+import { usePhases } from "@/lib/client-project-queries"
+import { compareByDueDate, compareByProject, isOverdue, type Task } from "@/lib/domain"
 import { useProfiles, useTags } from "@/lib/queries"
 import { useDashboard } from "../state"
 import { TaskBoard } from "./task-board"
@@ -13,8 +14,9 @@ import { TaskCalendar } from "./task-calendar"
 import { TaskList } from "./task-list"
 
 type Filter = "all" | "late" | "blocked"
+type Sort = "project" | "due"
 
-/** Bascule Kanban / Liste / Calendrier, avec filtres retard / bloquées et par tag. */
+/** Bascule Kanban / Liste / Calendrier, avec filtres (projet, retard / bloquées, tag) et tri par projet ou par échéance. */
 export function TaskViews({
   tasks,
   projectNames,
@@ -31,17 +33,27 @@ export function TaskViews({
   const [view, setView] = useState<"board" | "list" | "calendar">("board")
   const [filter, setFilter] = useState<Filter>("all")
   const [tagId, setTagId] = useState("")
+  const [projectId, setProjectId] = useState("")
+  const [sort, setSort] = useState<Sort>("project")
   const { data: tags = [] } = useTags()
+  const { data: phases = [] } = usePhases()
 
   const profileMap = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
-  const visible = useMemo(
-    () =>
-      tasks
-        .filter((t) => filter === "all" || (filter === "late" ? isOverdue(t) : t.is_blocked))
-        .filter((t) => !tagId || t.tag_ids.includes(tagId))
-        .sort(compareByDueDate),
-    [tasks, filter, tagId],
-  )
+  // Projets présents dans ces tâches, pour le filtre (seulement s'il y en a plusieurs).
+  const projectOptions = useMemo(() => {
+    if (!projectNames) return []
+    const ids = [...new Set(tasks.map((t) => t.project_id))]
+    return ids.map((id) => ({ id, name: projectNames.get(id) ?? "Projet" })).sort((a, b) => a.name.localeCompare(b.name, "fr"))
+  }, [tasks, projectNames])
+  const visible = useMemo(() => {
+    const byProject = compareByProject(projectNames ?? new Map(), new Map(phases.map((p) => [p.id, p.position])))
+    return tasks
+      .filter((t) => !projectId || t.project_id === projectId)
+      .filter((t) => filter === "all" || (filter === "late" ? isOverdue(t) : t.is_blocked))
+      .filter((t) => !tagId || t.tag_ids.includes(tagId))
+      .sort(sort === "project" ? byProject : compareByDueDate)
+  }, [tasks, projectNames, phases, projectId, filter, tagId, sort])
+  const groupByProject = sort === "project" && !projectId && projectOptions.length > 1
   const open = (taskId: string) => navigate({ taskId })
 
   if (tasks.length === 0)
@@ -71,6 +83,20 @@ export function TaskViews({
           </TabsList>
         </Tabs>
         <div className="flex flex-wrap gap-2">
+          {projectOptions.length > 1 && (
+            <NativeSelect aria-label="Filtrer par projet" value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-56">
+              <option value="">Tous les projets</option>
+              {projectOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          <NativeSelect aria-label="Trier les tâches" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="w-48">
+            <option value="project">Trier par projet</option>
+            <option value="due">Trier par échéance</option>
+          </NativeSelect>
           {tags.length > 0 && (
             <NativeSelect aria-label="Filtrer par tag" value={tagId} onChange={(e) => setTagId(e.target.value)} className="w-48">
               <option value="">Tous les tags</option>
@@ -100,9 +126,9 @@ export function TaskViews({
       ) : view === "calendar" ? (
         <TaskCalendar tasks={visible} profiles={profileMap} onOpen={open} />
       ) : view === "board" ? (
-        <TaskBoard tasks={visible} profiles={profileMap} projectNames={projectNames} onOpen={open} />
+        <TaskBoard tasks={visible} profiles={profileMap} projectNames={projectNames} groupByProject={groupByProject} onOpen={open} />
       ) : (
-        <TaskList tasks={visible} profiles={profileMap} projectNames={projectNames} onOpen={open} />
+        <TaskList tasks={visible} profiles={profileMap} projectNames={projectNames} groupByProject={groupByProject} onOpen={open} />
       )}
     </div>
   )

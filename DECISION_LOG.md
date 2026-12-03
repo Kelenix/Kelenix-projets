@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-033 : Tâches triées et regroupées par projet
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté
+- **Décideur** : l'utilisateur (« mettre la liste des tâches en ordre, et classer par projet »), mis en œuvre par Claude
+- **Contexte** : « Mes tâches » triait par échéance seulement. Les tâches importées n'ont pas d'échéance : elles se mélangeaient d'un projet à l'autre, dans un ordre sans rapport avec le cahier des charges.
+- **Décision** : par défaut, tri par projet (nom), puis par phase et par position dans la phase (l'ordre du cahier), avec un intertitre par projet dans chaque colonne du Kanban et dans la Liste. Le tri par échéance reste au choix (« Trier par échéance »). Un filtre « Projet » garde un seul projet ; il n'apparaît que si les tâches viennent de plusieurs projets. Le calendrier n'est pas regroupé (il est déjà organisé par date).
+- **Alternatives écartées** : une colonne par projet (perd la vue par statut, qui est le rôle du Kanban) ; mémoriser le choix entre deux visites (le tri par projet est le bon défaut, on verra à l'usage).
+- **Conséquences** : le Kanban d'un projet (fiche projet) suit aussi l'ordre des phases.
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-032 : Checklist de chaque tâche importée
 
 - **Date** : 2026-12-03
