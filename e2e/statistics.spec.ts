@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { goTo, login, OWNER, searchProject } from "./helpers"
+import { goTo, login, openProject, OWNER } from "./helpers"
 
 test("statistiques : graphiques et tableau par membre, mis à jour en direct", async ({ page }) => {
   await login(page, OWNER)
@@ -19,9 +19,7 @@ test("statistiques : graphiques et tableau par membre, mis à jour en direct", a
   // Terminer une tâche met à jour les graphiques sans recharger.
   const tiles = page.getByText(/^Terminées \(8 sem\.\)$/).locator("..")
   const before = Number(await tiles.locator("p").nth(1).textContent())
-  await goTo(page, "Projets")
-  await searchProject(page, "Application mobile (démo)")
-  await page.getByRole("button", { name: /Application mobile \(démo\)/ }).click()
+  await openProject(page, "Application mobile (démo)", "Suivi")
   await page.getByRole("tab", { name: "Liste" }).click()
   const statusSelect = page.getByLabel("Statut de « Atelier de cadrage »")
   const original = await statusSelect.inputValue()
@@ -32,9 +30,7 @@ test("statistiques : graphiques et tableau par membre, mis à jour en direct", a
   await expect(tiles.locator("p").nth(1)).toHaveText(String(before + 1))
 
   // Remise dans l'état d'origine.
-  await goTo(page, "Projets")
-  await searchProject(page, "Application mobile (démo)")
-  await page.getByRole("button", { name: /Application mobile \(démo\)/ }).click()
+  await openProject(page, "Application mobile (démo)", "Suivi")
   await page.getByRole("tab", { name: "Liste" }).click()
   await page.getByLabel("Statut de « Atelier de cadrage »").selectOption(original)
 })

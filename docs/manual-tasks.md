@@ -21,3 +21,18 @@
   automatiquement. Le site actuellement servi sur kelenix.tech ne sera plus accessible.
 - [ ] Relancer le pipeline (*Actions → CI / CD → Run workflow*) ou pousser un commit.
 - [ ] Première connexion avec le compte propriétaire, puis changement du mot de passe dans « Mon profil ».
+
+## Projets clients : import par l'IA et studio de contenus (facultatif)
+
+Sans ces réglages, tout fonctionne sauf l'import de cahier des charges et le redécoupage par l'IA
+(message « pas encore configuré »), et le lien vers le studio reste masqué.
+
+- [ ] **Compte Anthropic** : créer un compte sur console.anthropic.com, ajouter un moyen de paiement
+  (quelques centimes par document analysé), puis *API Keys → Create Key*. Conseillé : une limite de
+  dépense mensuelle (*Limits*).
+- [ ] **Clé en local** : ajouter `ANTHROPIC_API_KEY=…` dans `.env.local` (jamais dans le code ni dans Git).
+- [ ] **Clé en production** : GitHub → *Settings → Secrets and variables → Actions* → secret
+  `ANTHROPIC_API_KEY`.
+- [ ] **Studio de contenus** : même écran, onglet *Variables* → variable `STUDIO_URL` (adresse complète,
+  `https://…`) ; en local, `STUDIO_URL=…` dans `.env.local`.
+- [ ] Relancer le pipeline pour que la production prenne ces réglages.

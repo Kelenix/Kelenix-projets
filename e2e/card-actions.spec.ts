@@ -1,14 +1,12 @@
 import { expect, test } from "@playwright/test"
-import { goTo, login, OWNER, searchProject } from "./helpers"
+import { login, openProject, OWNER } from "./helpers"
 
 test("carte : actions directes sans ouvrir la tâche", async ({ page }) => {
   test.setTimeout(120_000)
   const title = "Rédiger les mentions légales"
   const id = Date.now().toString(36)
   await login(page, OWNER)
-  await goTo(page, "Projets")
-  await searchProject(page, "Site e-commerce (démo)")
-  await page.getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
+  await openProject(page, "Site e-commerce (démo)", "Suivi")
 
   // Priorité et statut : pastilles cliquables
   const priority = page.getByRole("button", { name: new RegExp(`^Priorité de « ${title} »`) })

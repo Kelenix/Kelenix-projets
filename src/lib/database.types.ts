@@ -64,6 +64,7 @@ export type Database = {
           id: string
           name: string
           notes: string | null
+          phone: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -74,6 +75,7 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
+          phone?: string | null
           updated_at?: string
         }
         Update: {
@@ -83,6 +85,7 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
+          phone?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -644,6 +647,78 @@ export type Database = {
         }
         Relationships: []
       }
+      project_billing: {
+        Row: {
+          budget_cents: number
+          currency: string
+          notes: string
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_cents?: number
+          currency?: string
+          notes?: string
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          budget_cents?: number
+          currency?: string
+          notes?: string
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_billing_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_installments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          due_date: string
+          id: string
+          label: string
+          position: number
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          due_date: string
+          id?: string
+          label: string
+          position?: number
+          project_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          label?: string
+          position?: number
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_installments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
           created_at: string
@@ -717,6 +792,88 @@ export type Database = {
           },
         ]
       }
+      project_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          installment_id: string | null
+          method: Database["public"]["Enums"]["payment_method"]
+          note: string | null
+          paid_on: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          installment_id?: string | null
+          method?: Database["public"]["Enums"]["payment_method"]
+          note?: string | null
+          paid_on: string
+          project_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          installment_id?: string | null
+          method?: Database["public"]["Enums"]["payment_method"]
+          note?: string | null
+          paid_on?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payments_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: false
+            referencedRelation: "project_installments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_phases: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          position: number
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_phases_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_tags: {
         Row: {
           project_id: string
@@ -750,7 +907,6 @@ export type Database = {
       }
       projects: {
         Row: {
-          archived_at: string | null
           billable_default: boolean
           budget_minutes: number | null
           client_id: string | null
@@ -758,13 +914,15 @@ export type Database = {
           description: string | null
           due_date: string | null
           id: string
+          kind: Database["public"]["Enums"]["project_kind"]
           name: string
+          source_file: string | null
+          start_date: string | null
           status: Database["public"]["Enums"]["project_status"]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          archived_at?: string | null
           billable_default?: boolean
           budget_minutes?: number | null
           client_id?: string | null
@@ -772,12 +930,14 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          kind?: Database["public"]["Enums"]["project_kind"]
           name: string
+          source_file?: string | null
+          start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
         }
         Update: {
-          archived_at?: string | null
           billable_default?: boolean
           budget_minutes?: number | null
           client_id?: string | null
@@ -785,7 +945,10 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          kind?: Database["public"]["Enums"]["project_kind"]
           name?: string
+          source_file?: string | null
+          start_date?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
         }
@@ -1015,8 +1178,11 @@ export type Database = {
           created_by: string | null
           description: string | null
           due_date: string | null
+          estimated_minutes: number | null
           id: string
           is_blocked: boolean
+          phase_id: string | null
+          position: number
           priority: Database["public"]["Enums"]["task_priority"]
           project_id: string
           status: Database["public"]["Enums"]["task_status"]
@@ -1032,8 +1198,11 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           due_date?: string | null
+          estimated_minutes?: number | null
           id?: string
           is_blocked?: boolean
+          phase_id?: string | null
+          position?: number
           priority?: Database["public"]["Enums"]["task_priority"]
           project_id: string
           status?: Database["public"]["Enums"]["task_status"]
@@ -1048,8 +1217,11 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           due_date?: string | null
+          estimated_minutes?: number | null
           id?: string
           is_blocked?: boolean
+          phase_id?: string | null
+          position?: number
           priority?: Database["public"]["Enums"]["task_priority"]
           project_id?: string
           status?: Database["public"]["Enums"]["task_status"]
@@ -1069,6 +1241,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_phase_id_fkey"
+            columns: ["phase_id"]
+            isOneToOne: false
+            referencedRelation: "project_phases"
             referencedColumns: ["id"]
           },
           {
@@ -1277,6 +1456,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_project_plan: { Args: { p_plan: Json; p_project_id: string }; Returns: string }
       approve_time_entries: { Args: { p_approved: boolean; p_ids: string[] }; Returns: number }
       assign_worker: { Args: { p_task_id: string; p_user: string }; Returns: undefined }
       can_access_project: { Args: { p_project_id: string }; Returns: boolean }
@@ -1310,7 +1490,9 @@ export type Database = {
     Enums: {
       app_role: "owner" | "collaborator"
       fin_category: "growth" | "stability" | "essentials" | "reward"
-      project_status: "planned" | "in_progress" | "paused" | "done"
+      payment_method: "mobile_money" | "transfer" | "cash" | "card" | "paypal" | "other"
+      project_kind: "site" | "app" | "saas" | "automation" | "training" | "other"
+      project_status: "planned" | "in_progress" | "paused" | "done" | "closed"
       task_priority: "low" | "normal" | "high"
       task_status: "todo" | "in_progress" | "rescheduled" | "done"
     }
@@ -1425,7 +1607,9 @@ export const Constants = {
     Enums: {
       app_role: ["owner", "collaborator"],
       fin_category: ["growth", "stability", "essentials", "reward"],
-      project_status: ["planned", "in_progress", "paused", "done"],
+      payment_method: ["mobile_money", "transfer", "cash", "card", "paypal", "other"],
+      project_kind: ["site", "app", "saas", "automation", "training", "other"],
+      project_status: ["planned", "in_progress", "paused", "done", "closed"],
       task_priority: ["low", "normal", "high"],
       task_status: ["todo", "in_progress", "rescheduled", "done"],
     },

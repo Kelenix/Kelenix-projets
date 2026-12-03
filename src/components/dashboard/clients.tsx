@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, Mail, Plus, Users } from "lucide-react"
+import { Building2, Mail, Phone, Plus, Users } from "lucide-react"
 import { useMemo } from "react"
 import { EmptyState, ErrorState } from "@/components/empty-state"
 import { ShowMore } from "@/components/show-more"
@@ -56,6 +56,11 @@ export function ClientsSection() {
                       {client.email && (
                         <a href={`mailto:${client.email}`} className="flex items-center gap-1.5 truncate text-sm text-primary hover:underline">
                           <Mail className="size-3.5" aria-hidden /> {client.email}
+                        </a>
+                      )}
+                      {client.phone && (
+                        <a href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} className="flex items-center gap-1.5 truncate text-sm text-primary hover:underline">
+                          <Phone className="size-3.5" aria-hidden /> {client.phone}
                         </a>
                       )}
                     </div>

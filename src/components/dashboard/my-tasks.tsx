@@ -15,8 +15,8 @@ export function MyTasksSection() {
 
   const projectNames = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects])
   const mine = useMemo(() => {
-    const archived = new Set(projects.filter((p) => p.archived_at).map((p) => p.id))
-    return (tasksQuery.data ?? []).filter((t) => isAssigned(t, viewer.id) && !archived.has(t.project_id))
+    const closed = new Set(projects.filter((p) => p.status === "closed").map((p) => p.id))
+    return (tasksQuery.data ?? []).filter((t) => isAssigned(t, viewer.id) && !closed.has(t.project_id))
   }, [tasksQuery.data, projects, viewer.id])
 
   if (tasksQuery.isError) return <ErrorState onRetry={() => tasksQuery.refetch()} />

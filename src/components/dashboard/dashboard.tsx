@@ -10,7 +10,7 @@ import { Shell } from "./shell"
 import { DashboardProvider } from "./state"
 import { TaskSheet } from "./tasks/task-sheet"
 
-export function Dashboard({ viewer }: { viewer: Profile }) {
+export function Dashboard({ viewer, studioUrl }: { viewer: Profile; studioUrl?: string }) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
   )
@@ -20,7 +20,7 @@ export function Dashboard({ viewer }: { viewer: Profile }) {
       <TooltipProvider>
         <ConfirmProvider>
           <Suspense>
-            <DashboardProvider viewer={viewer}>
+            <DashboardProvider viewer={viewer} studioUrl={studioUrl}>
               <Shell />
               <TaskSheet />
               <Dialogs />

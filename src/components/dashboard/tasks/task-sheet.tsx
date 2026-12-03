@@ -13,6 +13,8 @@ import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { usePhases } from "@/lib/client-project-queries"
+import { hoursInput, parseHours } from "@/lib/client-projects"
 import type { TablesUpdate } from "@/lib/database.types"
 import {
   isOverdue,
@@ -80,6 +82,13 @@ function TaskDetails({ task }: { task: Task }) {
   const [description, setDescription] = useState(task.description ?? "")
 
   const save = (values: TablesUpdate<"tasks">) => updateTask.mutate({ id: task.id, values })
+  const phases = (usePhases().data ?? []).filter((p) => p.project_id === task.project_id)
+
+  function saveHours(value: string) {
+    const minutes = parseHours(value)
+    if (minutes === undefined) return void toast.error("Indiquez un nombre d'heures valide (ex. 1,5).")
+    if (minutes !== task.estimated_minutes) save({ estimated_minutes: minutes })
+  }
 
   function saveTitle() {
     const next = title.trim()
@@ -165,6 +174,28 @@ function TaskDetails({ task }: { task: Task }) {
           <Field label="Échéance">
             <Input type="date" value={task.due_date ?? ""} onChange={(e) => save({ due_date: e.target.value || null })} />
           </Field>
+          <Field label="Heures estimées">
+            <Input
+              key={task.estimated_minutes ?? "none"}
+              inputMode="decimal"
+              placeholder="—"
+              defaultValue={hoursInput(task.estimated_minutes)}
+              onBlur={(e) => saveHours(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            />
+          </Field>
+          {phases.length > 0 && (
+            <Field label="Phase">
+              <NativeSelect value={task.phase_id ?? ""} onChange={(e) => save({ phase_id: e.target.value || null })}>
+                <option value="">Sans phase</option>
+                {phases.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
         </div>
 
         <Field label="Description">
@@ -196,13 +227,6 @@ function TaskDetails({ task }: { task: Task }) {
       </div>
     </>
   )
-}
-
-/** Heures saisies (« 1,5 » ou « 1.5 ») → minutes ; `null` si vide, `undefined` si invalide. */
-function parseHours(value: string) {
-  if (!value.trim()) return null
-  const hours = Number(value.replace(",", "."))
-  return Number.isFinite(hours) && hours >= 0 && hours <= 1600 ? Math.round(hours * 60) : undefined
 }
 
 /**
@@ -259,7 +283,7 @@ function Assignees({ task, members }: { task: Task; members: Profile[] }) {
                         aria-label={`Temps estimé de ${name} (heures)`}
                         inputMode="decimal"
                         placeholder="—"
-                        defaultValue={r.estimated_minutes === null ? "" : String(r.estimated_minutes / 60).replace(".", ",")}
+                        defaultValue={hoursInput(r.estimated_minutes)}
                         onBlur={(e) => saveEstimate(r.user_id, r.estimated_minutes, e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                         className="h-8 w-20"

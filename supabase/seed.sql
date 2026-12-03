@@ -69,3 +69,30 @@ update public.projects set budget_minutes = 40 * 60 where id = 'a0000000-0000-00
 insert into public.project_milestones (project_id, title, due_date, done_at) values
   ('a0000000-0000-0000-0000-000000000001', 'Maquettes validées', current_date - 10, now() - interval '9 days'),
   ('a0000000-0000-0000-0000-000000000001', 'Mise en ligne', current_date + 30, null);
+
+-- Projets clients : type, dates, phases, estimations, facturation, échéancier et paiements.
+update public.projects set kind = 'site', start_date = current_date - 30 where id = 'a0000000-0000-0000-0000-000000000001';
+update public.projects set kind = 'app', start_date = current_date + 5 where id = 'a0000000-0000-0000-0000-000000000002';
+update public.clients set phone = '+237 6 99 00 00 00' where id = 'c0000000-0000-0000-0000-000000000002';
+
+insert into public.project_phases (id, project_id, name, position) values
+  ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Conception', 0),
+  ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'Développement', 1);
+update public.tasks set phase_id = 'b0000000-0000-0000-0000-000000000001', estimated_minutes = 6 * 60, position = 0
+  where title = 'Maquettes des pages produit';
+update public.tasks set phase_id = 'b0000000-0000-0000-0000-000000000002', estimated_minutes = 10 * 60, position = 0
+  where title = 'Intégration du paiement';
+update public.tasks set phase_id = 'b0000000-0000-0000-0000-000000000002', estimated_minutes = 90, position = 1
+  where title = 'Rédiger les mentions légales';
+
+update public.project_billing set currency = 'EUR', budget_cents = 480000, notes = 'Accès hébergeur : voir le coffre-fort.'
+  where project_id = 'a0000000-0000-0000-0000-000000000001';
+update public.project_billing set currency = 'XAF', budget_cents = 250000000
+  where project_id = 'a0000000-0000-0000-0000-000000000002';
+
+insert into public.project_installments (id, project_id, label, due_date, amount_cents, position) values
+  ('d0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Acompte au démarrage (30 %)', current_date - 30, 144000, 0),
+  ('d0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'Étape intermédiaire (40 %)', current_date + 3, 192000, 1),
+  ('d0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'Solde à la livraison (30 %)', current_date + 30, 144000, 2);
+insert into public.project_payments (project_id, installment_id, amount_cents, paid_on, method) values
+  ('a0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 144000, current_date - 28, 'transfer');

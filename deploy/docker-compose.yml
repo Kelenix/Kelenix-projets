@@ -112,6 +112,9 @@ services:
       SUPABASE_URL: http://gateway:8001
       SUPABASE_ANON_KEY: ${ANON_KEY:?}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:?}
+      # Facultatifs : import de cahier des charges par l'IA, lien vers le studio de contenus.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      STUDIO_URL: ${STUDIO_URL:-}
       NODE_OPTIONS: --max-old-space-size=192
 
   gateway:
