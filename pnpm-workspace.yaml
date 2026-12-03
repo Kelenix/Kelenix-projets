@@ -1,3 +1,9 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# Avis sans correctif, dans un code que l'application n'appelle jamais
+# (vérification des webhooks du SDK Anthropic) : voir ADR-030.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-x3ff-w252-2g7j
