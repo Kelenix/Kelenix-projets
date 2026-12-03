@@ -78,11 +78,14 @@ export function ProjectTime({ projectId, tasks, profiles }: { projectId: string;
         )}
       </div>
       <Tabs defaultValue="sheet">
-        <TabsList aria-label="Vue du temps passé">
-          <TabsTrigger value="sheet">Feuille de temps</TabsTrigger>
-          <TabsTrigger value="tasks">Par tâche</TabsTrigger>
-          <TabsTrigger value="history">Historique des sessions</TabsTrigger>
-        </TabsList>
+        {/* Sur un écran étroit, les onglets défilent au lieu d'élargir la page. */}
+        <div className="max-w-full overflow-x-auto overflow-y-hidden py-0.5">
+          <TabsList aria-label="Vue du temps passé" className="w-max">
+            <TabsTrigger value="sheet">Feuille de temps</TabsTrigger>
+            <TabsTrigger value="tasks">Par tâche</TabsTrigger>
+            <TabsTrigger value="history">Historique des sessions</TabsTrigger>
+          </TabsList>
+        </div>
         <TabsContent value="sheet" className="pt-3">
           <Timesheet tasks={tasks} profiles={profiles} taskFilter />
         </TabsContent>
