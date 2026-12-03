@@ -1,14 +1,17 @@
 "use client"
 
-import { Loader2, Trash2 } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { Trash2 } from "lucide-react"
+import { useState } from "react"
 import { useConfirm } from "@/components/confirm"
 import { Field } from "@/components/field"
+import { FormDialog, SubmitBar } from "@/components/form-dialog"
 import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useClientMoney } from "@/lib/client-project-queries"
+import { amountInput, CURRENCIES, DEFAULT_CURRENCY, PROJECT_KIND_LABELS } from "@/lib/client-projects"
 import {
   PROJECT_ROLE_LABELS,
   PROJECT_STATUS_LABELS,
@@ -29,8 +32,9 @@ import {
   useSaveProject,
   useTasks,
 } from "@/lib/queries"
-import { clientSchema, fieldErrors, projectSchema, taskSchema } from "@/lib/schemas"
-import { useConfirmClosure } from "./project-workspace"
+import { clientSchema, fieldErrors, projectBillingSchema, projectSchema, taskSchema } from "@/lib/schemas"
+import { ImportDialog } from "./client-projects/import-dialog"
+import { useConfirmClosure } from "./client-projects/project-sheet"
 import { useDashboard } from "./state"
 import { ProfileDialog, TeamDialog } from "./team"
 
@@ -48,48 +52,19 @@ export function Dialogs() {
       <FormDialog open={dialog?.type === "task"} onClose={close} title="Nouvelle tâche">
         {dialog?.type === "task" && <TaskForm projectId={dialog.projectId} onDone={close} />}
       </FormDialog>
+      <ImportDialog target={dialog?.type === "import" ? dialog : null} onClose={close} />
       <TeamDialog open={dialog?.type === "team"} onClose={close} />
       <ProfileDialog open={dialog?.type === "profile"} onClose={close} />
     </>
   )
 }
 
-function FormDialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="sr-only">Formulaire : {title}</DialogDescription>
-        </DialogHeader>
-        {children}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function SubmitBar({ pending, label, extra, onCancel }: { pending: boolean; label: string; extra?: ReactNode; onCancel: () => void }) {
-  return (
-    <DialogFooter className="items-center gap-2 pt-2 sm:justify-between">
-      <div>{extra}</div>
-      <div className="flex gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />}
-          {label}
-        </Button>
-      </div>
-    </DialogFooter>
-  )
-}
-
 function ProjectForm({ project, onDone }: { project?: Project; onDone: () => void }) {
-  const { viewer, isOwner } = useDashboard()
+  const { viewer, isOwner, navigate } = useDashboard()
   const { data: clients = [] } = useClients()
   const { data: profiles = [] } = useProfiles()
   const { data: tasks = [] } = useTasks()
+  const billing = useClientMoney(isOwner).data?.billing.get(project?.id ?? "")
   const saveProject = useSaveProject()
   const confirmClosure = useConfirmClosure()
   const [access, setAccess] = useState<Record<string, ProjectRole>>(() =>
@@ -98,39 +73,75 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
       : { [viewer.id]: "member" }
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const client = clients.find((c) => c.id === project?.client_id)
+  const currency = billing?.currency ?? DEFAULT_CURRENCY
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const parsed = projectSchema.safeParse({ ...Object.fromEntries(new FormData(e.currentTarget)), member_ids: Object.keys(access) })
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error))
+    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+    const parsed = projectSchema.safeParse({ ...form, member_ids: Object.keys(access) })
+    // Client, contact, devise et budget : administrateurs seulement.
+    const money = isOwner ? projectBillingSchema.safeParse(form) : null
+    if (!parsed.success || money?.success === false)
+      return setErrors({ ...(money?.error && fieldErrors(money.error)), ...(parsed.error && fieldErrors(parsed.error)) })
     setErrors({})
     const { member_ids, ...values } = parsed.data
     if (project && values.status === "done" && project.status !== "done" && !(await confirmClosure(project, tasks))) return
     const members = Object.fromEntries(member_ids.map((id) => [id, access[id]!]))
-    saveProject.mutate({ id: project?.id, values, members }, { onSuccess: onDone })
+    const extra = money?.data && {
+      client: money.data.client_name
+        ? {
+            id: clients.find((c) => c.name.trim().toLowerCase() === money.data.client_name!.toLowerCase())?.id,
+            name: money.data.client_name,
+            ...money.data.contact,
+          }
+        : null,
+      billing: { currency: money.data.currency, budget_cents: money.data.budget_cents },
+    }
+    saveProject.mutate(
+      { id: project?.id, values, members, ...extra },
+      {
+        onSuccess: (saved) => {
+          onDone()
+          if (!project) navigate({ section: "projects", projectId: saved.id, taskId: null })
+        },
+      }
+    )
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <Field label="Nom du projet" error={errors.name}>
+      {isOwner ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Client (facultatif)" error={errors.client_name} hint="Choisissez un client existant ou saisissez un nouveau nom.">
+            <div>
+              <Input name="client_name" list="project-client-names" defaultValue={client?.name ?? ""} maxLength={120} autoComplete="off" />
+              <datalist id="project-client-names">
+                {clients.map((c) => (
+                  <option key={c.id} value={c.name} />
+                ))}
+              </datalist>
+            </div>
+          </Field>
+          <Field label="Contact (téléphone ou e-mail)" error={errors.contact}>
+            <Input name="contact" defaultValue={client?.email ?? client?.phone ?? ""} maxLength={254} />
+          </Field>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Client : {client?.name ?? "aucun"}</p>
+      )}
+      <Field label="Titre du projet" error={errors.name}>
         <Input name="name" defaultValue={project?.name} autoFocus required maxLength={120} />
       </Field>
-      <Field label="Description (facultatif)" error={errors.description}>
-        <Textarea name="description" defaultValue={project?.description ?? ""} rows={3} />
-      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Client (facultatif)">
-          <NativeSelect name="client_id" defaultValue={project?.client_id ?? ""}>
-            <option value="">Aucun client</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
+        <Field label="Type">
+          <NativeSelect name="kind" defaultValue={project?.kind ?? "site"}>
+            {Object.entries(PROJECT_KIND_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </NativeSelect>
-        </Field>
-        <Field label="Échéance (facultatif)" error={errors.due_date}>
-          <Input type="date" name="due_date" defaultValue={project?.due_date ?? ""} />
         </Field>
         <Field label="Statut">
           <NativeSelect name="status" defaultValue={project?.status ?? "planned"}>
@@ -141,6 +152,38 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
             ))}
           </NativeSelect>
         </Field>
+        {isOwner && (
+          <>
+            <Field label="Devise">
+              <NativeSelect name="currency" defaultValue={currency}>
+                {Object.entries(CURRENCIES).map(([code, { label }]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label="Budget (facultatif)" error={errors.budget}>
+              <Input
+                name="budget"
+                inputMode="decimal"
+                placeholder="ex. 250000"
+                defaultValue={billing?.budget_cents ? amountInput(billing.budget_cents, currency) : ""}
+              />
+            </Field>
+          </>
+        )}
+        <Field label="Début (facultatif)" error={errors.start_date}>
+          <Input type="date" name="start_date" defaultValue={project?.start_date ?? ""} />
+        </Field>
+        <Field label="Livraison (facultatif)" error={errors.due_date}>
+          <Input type="date" name="due_date" defaultValue={project?.due_date ?? ""} />
+        </Field>
+      </div>
+      <Field label="Description (facultatif)" error={errors.description}>
+        <Textarea name="description" defaultValue={project?.description ?? ""} rows={3} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input type="checkbox" name="billable_default" defaultChecked={project?.billable_default ?? true} className="size-4 accent-primary" />
           Heures facturables par défaut
@@ -236,6 +279,9 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
         <Field label="E-mail (facultatif)" error={errors.email}>
           <Input name="email" type="email" defaultValue={client?.email ?? ""} />
         </Field>
+        <Field label="Téléphone (facultatif)" error={errors.phone}>
+          <Input name="phone" type="tel" defaultValue={client?.phone ?? ""} maxLength={30} />
+        </Field>
       </div>
       <Field label="Notes" error={errors.notes}>
         <Textarea name="notes" defaultValue={client?.notes ?? ""} rows={4} />
@@ -263,7 +309,7 @@ function TaskForm({ projectId, onDone }: { projectId?: string; onDone: () => voi
   const createTask = useCreateTask()
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const available = projects.filter((p) => !p.archived_at)
+  const available = projects.filter((p) => p.status !== "closed")
   const [selectedProjectId, setSelectedProjectId] = useState(projectId ?? available[0]?.id ?? "")
   const project = projects.find((p) => p.id === selectedProjectId)
   const members = profiles.filter((p) => project?.member_ids.includes(p.id))

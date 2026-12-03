@@ -47,14 +47,13 @@ begin
     p_status := case when roll < 0.4 then 'in_progress' when roll < 0.6 then 'planned'
                      when roll < 0.7 then 'paused' else 'done' end;
 
-    insert into public.projects (name, description, client_id, due_date, status, archived_at)
+    insert into public.projects (name, description, client_id, due_date, status)
     values (
       format('%s %s (test %s)', kinds[1 + (i % array_length(kinds, 1))], companies[1 + ((i * 7) % array_length(companies, 1))], lpad(i::text, 3, '0')),
       case when random() < 0.6 then 'Projet fictif généré pour vérifier l''affichage avec beaucoup de données.' end,
       case when random() < 0.85 then client_ids[1 + ((i * 7) % array_length(client_ids, 1))] end,
       case when random() < 0.8 then current_date + (floor(random() * 120) - 40)::int end,
-      p_status,
-      case when roll >= 0.9 then now() - (floor(random() * 90) || ' days')::interval end
+      case when roll >= 0.9 then 'closed' else p_status end::public.project_status
     )
     returning id into project_id;
 

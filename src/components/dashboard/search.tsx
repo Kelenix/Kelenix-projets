@@ -28,7 +28,7 @@ export function Search() {
     return [
       ...projects
         .filter((p) => normalize(p.name).includes(q))
-        .map((p) => ({ kind: "project" as const, id: p.id, label: p.name, projectId: p.id, hint: p.archived_at ? "Archivé" : undefined })),
+        .map((p) => ({ kind: "project" as const, id: p.id, label: p.name, projectId: p.id, hint: p.status === "closed" ? "Clos" : undefined })),
       ...tasks
         .filter((t) => normalize(t.title).includes(q))
         .map((t) => ({ kind: "task" as const, id: t.id, label: t.title, projectId: t.project_id, hint: names.get(t.project_id) })),

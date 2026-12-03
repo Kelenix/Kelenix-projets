@@ -5,7 +5,7 @@
 ## Snapshot
 
 - **Phase courante** : 6 — Mise en production (en attente des tâches manuelles)
-- **Dernière mise à jour** : 2026-12-02
+- **Dernière mise à jour** : 2026-12-03
 - **Santé** : 🟢 OK — V1 fonctionnelle en local, tous les tests verts
 - **Prochaine action** : premier commit, puis mise en ligne (`docs/deployment.md`) quand les comptes GitHub / Supabase / Vercel sont prêts.
 
@@ -36,6 +36,7 @@
 | Inc-6 | Équipe & paramètres, rôles, profil | §6 | P0 | ✅ |
 | Inc-7 | Qualité : e2e parcours complet, a11y, revue | §7, §8 | P0 | ✅ |
 | Inc-8 | Livraison : README, env, docs, déploiement | §8 | P1 | ✅ (déploiement réel : tâche manuelle) |
+| Inc-9 | Projets clients : argent du client, phases, import et redécoupage par l'IA | ADR-029 | P0 | ✅ (clé API : tâche manuelle) |
 
 ## Limites connues (V1)
 
@@ -43,7 +44,7 @@
 - Pas de réinitialisation de mot de passe par e-mail (pas de SMTP) : un propriétaire peut retirer puis recréer un membre.
 - Le temps de travail d'un projet est visible de tous ses membres ; seules les pauses et les rapports d'équipe sont restreints (ADR-018).
 - Pas de réordonnancement des tâches à l'intérieur d'une colonne (tri par échéance puis priorité).
-- Pas de suppression définitive de projet (archivage réversible seulement).
+- Import par l'IA : nécessite `ANTHROPIC_API_KEY` (tâche manuelle) ; le temps d'analyse dépend de l'API (une à deux minutes en général).
 
 ## Décisions ouvertes / questions à l'utilisateur
 
@@ -59,6 +60,7 @@
 
 ## Journal de session
 
+- 2026-12-03 — « Projets clients » (ADR-029) : budget et devise, échéancier et paiements, notes enregistrées automatiquement, phases et tâches estimées, indicateurs (actifs, encaissé, reste à encaisser, à surveiller), récapitulatif pour le client, import d'un cahier des charges et redécoupage par l'IA (Claude Opus 5.5, route serveur). Liste ou fiche en pleine largeur, sans espace vide ; titre de l'en-tête qui ne disparaît plus. Lint, types, 101 tests unitaires, 99 tests RLS, build et 21 tests Playwright (desktop + mobile) verts sur base locale réinitialisée. En attente : clé `ANTHROPIC_API_KEY` (tâche manuelle) et mise en ligne.
 - 2026-12-02 — Épargne visible (ADR-028, option 1 choisie par l'utilisateur) : « Économisé » par enveloppe et par mois, total et taux, graphique sur 12 mois, colonne dans l'historique ; le budget Stabilité compte dans le fonds d'urgence dès réception du revenu (sans double comptage), le budget Croissance non investi est « à investir ». Lint, types, tests, build et e2e finances verts.
 - 2026-12-02 — Outillage de développement : cross-spawn 7.1.2, typescript-eslint 8.73.0, shadcn 4.23.1 (ADR-027) ; `pnpm audit` sans vulnérabilité.
 - 2026-12-02 — Next.js et eslint-config-next 16.4.4 → 16.4.5 (7 avis de sécurité corrigés, ADR-026) ; lint, types, tests et build verts.

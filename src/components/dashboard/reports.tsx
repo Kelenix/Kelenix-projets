@@ -206,7 +206,7 @@ export function ReportsSection() {
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.archived_at ? " (archivé)" : ""}
+                  {p.status === "closed" ? " (clos)" : ""}
                 </option>
               ))}
             </NativeSelect>

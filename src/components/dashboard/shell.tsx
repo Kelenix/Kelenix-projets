@@ -35,15 +35,16 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { initials, ROLE_LABELS } from "@/lib/domain"
-import { useProfiles, useProjects } from "@/lib/queries"
+import { useProfiles } from "@/lib/queries"
 import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
+import { ProjectsHeaderActions } from "./client-projects/header-actions"
+import { ClientProjectsSection } from "./client-projects/section"
 import { ClientsSection } from "./clients"
 import { FinanceSection } from "./finance/finance-section"
 import { ForgottenSessionBanner } from "./forgotten-session"
 import { MyTasksSection } from "./my-tasks"
 import { OverviewSection } from "./overview"
-import { ProjectsSection } from "./projects"
 import { Search } from "./search"
 import { ReportsSection } from "./reports"
 import { StatisticsSection } from "./statistics"
@@ -52,7 +53,7 @@ import { useDashboard, type Section } from "./state"
 // `short` : libellé de la barre de navigation mobile, où la place manque.
 const NAV: { section: Section; label: string; short?: string; icon: LucideIcon; adminOnly?: boolean }[] = [
   { section: "overview", label: "Vue d'ensemble", short: "Accueil", icon: LayoutDashboard },
-  { section: "projects", label: "Projets", icon: FolderKanban },
+  { section: "projects", label: "Projets clients", short: "Projets", icon: FolderKanban },
   { section: "tasks", label: "Mes tâches", short: "Tâches", icon: CheckSquare },
   { section: "clients", label: "Clients", icon: Users },
   { section: "stats", label: "Statistiques", short: "Stats", icon: ChartColumn },
@@ -70,7 +71,7 @@ export function Shell() {
   const { section, isOwner } = useDashboard()
   const Content = {
     overview: OverviewSection,
-    projects: ProjectsSection,
+    projects: ClientProjectsSection,
     tasks: MyTasksSection,
     clients: ClientsSection,
     stats: StatisticsSection,
@@ -260,27 +261,25 @@ function ProfileMenu({ compact = false }: { compact?: boolean }) {
 }
 
 function Topbar() {
-  const { section, projectId, isOwner, openDialog } = useDashboard()
-  const { data: projects } = useProjects()
-  const project = projects?.find((p) => p.id === projectId)
-  const title = project?.name ?? NAV.find((n) => n.section === section)!.label
+  const { section, isOwner, openDialog } = useDashboard()
+  const title = NAV.find((n) => n.section === section)!.label
 
   const create =
-    section === "stats" || section === "reports" || section === "finance"
+    section === "stats" || section === "reports" || section === "finance" || section === "projects"
       ? null
       : section === "clients"
         ? isOwner && { label: "Nouveau client", onClick: () => openDialog({ type: "client" }) }
-        : section === "projects" && !projectId
-          ? isOwner && { label: "Nouveau projet", onClick: () => openDialog({ type: "project" }) }
-          : { label: "Nouvelle tâche", onClick: () => openDialog({ type: "task", projectId: projectId ?? undefined }) }
+        : { label: "Nouvelle tâche", onClick: () => openDialog({ type: "task" }) }
 
   return (
     <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:h-16 sm:flex-nowrap sm:py-0 md:px-8">
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">{title}</h1>
-        <div className="order-last w-full sm:order-none sm:w-80 lg:w-[28rem] xl:w-[32rem]">
+        {/* Le titre garde sa largeur ; c'est la recherche qui rétrécit quand les actions prennent de la place. */}
+        <h1 className="flex-auto shrink-0 truncate text-lg font-semibold tracking-tight">{title}</h1>
+        <div className="order-last w-full min-w-0 sm:order-none sm:w-80 lg:w-[28rem] xl:w-[32rem]">
           <Search />
         </div>
+        {section === "projects" && <ProjectsHeaderActions />}
         {create && (
           <Button onClick={create.onClick} aria-label={create.label}>
             <Plus aria-hidden />

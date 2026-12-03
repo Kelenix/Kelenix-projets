@@ -5,6 +5,24 @@
 
 ---
 
+## ADR-029 — « Projets clients » : un seul module projet, argent du client et import par l'IA
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté (remplace ADR-003)
+- **Décideur** : l'utilisateur (cahier « Projets clients », fournisseur d'IA : Claude Opus 5.5), mis en œuvre par Claude
+- **Contexte** : Le module Projets suivait l'équipe (Kanban, heures, jalons) mais rien de l'argent du client ni du découpage d'un cahier des charges. Le cahier demande un module « Projets clients » : budget et devise, échéancier et paiements, notes, indicateurs, import d'un document par l'IA, redécoupage, récapitulatif pour le client. Contrainte : adapter l'existant, sans doublon, chaque bouton à un seul endroit.
+- **Décision** :
+  - **Un seul module** : la section « Projets » devient « Projets clients ». Sans projet ouvert, la liste occupe toute la largeur en grille de cartes ; un projet ouvert, sa fiche prend toute la largeur (bouton « Tous les projets » pour revenir, filtre et recherche conservés). Pas d'espace vide, et le Kanban garde la place de ses cinq colonnes (côte à côte, la fiche n'avait que ~590 px à 1280 px). La fiche a quatre onglets : Tâches (par phase, ajout direct), Paiements, Notes, Suivi (Kanban/liste/calendrier, jalons, temps, membres : l'ancien écran projet). `projects.tsx` et `project-workspace.tsx` sont supprimés.
+  - **Statut** : l'archivage (`archived_at`) disparaît au profit d'un statut « Clos » (`closed` : livré et soldé). Statuts : Devis envoyé, En cours, En pause, Livré, Clos. La liste filtre Actifs (devis envoyé, en cours, en pause) | Tous | Livrés | Avec un reste à payer (en cours, en pause, livré). Suppression définitive possible (propriétaire, confirmation). Remplace ADR-003.
+  - **Argent du client à part** : tables `project_billing` (devise, budget en centimes, notes), `project_installments`, `project_payments`, `project_phases` ; RLS réservée aux administrateurs pour l'argent et les notes, phases visibles des membres du projet. Aucun lien avec les Finances personnelles.
+  - **Import par l'IA** : route serveur `POST /api/import-plan` (propriétaire seulement, 20 Mo, PDF/.docx/texte/photo). Claude Opus 5.5 (`claude-opus-5-5`, effort moyen) avec sortie structurée validée par Zod (`planSchema`) et repli automatique côté serveur (`fallbacks: "default"`) en cas d'indisponibilité. Le prompt du cahier est repris mot pour mot. Les .docx sont convertis en texte sur le serveur (`fflate`) en gardant surlignage, trame de cellule, couleur et barré, pour appliquer le « code couleur » mémorisé ; les photos sont réduites à 2000 px dans le navigateur. Le plan est enregistré en une transaction (`apply_project_plan`), confirmation avant de remplacer des tâches existantes.
+  - **Configuration lue à l'exécution** : `ANTHROPIC_API_KEY` (serveur uniquement) et `STUDIO_URL` sont lues par le serveur au démarrage du conteneur, pas au build : la même image sert la préproduction et la production. Sans clé, l'import répond « pas encore configuré » ; sans adresse, le lien vers le studio est masqué.
+- **Alternatives écartées** : un nouveau module « Clients » à côté de « Projets » (doublon d'écrans et de boutons) ; montants dans la table `projects` (lisibles par les collaborateurs, la RLS est par ligne) ; conversion .docx par une bibliothèque complète type mammoth (perd les couleurs, plus lourde) ; appel de l'API depuis le navigateur (clé exposée) ; `NEXT_PUBLIC_STUDIO_URL` (figée dans l'image au build).
+- **Conséquences** : coût d'API par import (quelques centimes par document) ; un projet archivé passe « Clos » à la migration (colonne `archived_at` supprimée). L'ancien filtre « Archivés » et les boutons Clôturer/Archiver disparaissent.
+- **Impact** : fonctionnel majeur + coût d'API (décisions de l'utilisateur)
+
+---
+
 ## ADR-028 — Le budget non dépensé est de l'épargne, visible chaque mois
 
 - **Date** : 2026-12-02
@@ -332,7 +350,7 @@
 ## ADR-003 — Archivage distinct du statut « Terminé »
 
 - **Date** : 2026-11-02
-- **Statut** : Accepté
+- **Statut** : Remplacé par ADR-029
 - **Décideur** : Claude (rôle : product-owner)
 - **Contexte** : L'INTAKE demande « archiver » un projet et un statut « Terminé » avec clôture manuelle.
 - **Décision** : `status` (Prévu/En cours/En pause/Terminé) et `archived_at` sont indépendants. Archiver masque le projet des listes et compteurs, de façon réversible. Pas de suppression dure de projet en V1.

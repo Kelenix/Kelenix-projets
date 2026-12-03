@@ -12,6 +12,8 @@ export type DialogState =
   | { type: "project"; project?: Project }
   | { type: "client"; client?: Client }
   | { type: "task"; projectId?: string }
+  /** Découpage par l'IA : nouveau projet depuis un cahier des charges, ou phases et tâches d'un projet refaites. */
+  | { type: "import"; projectId?: string; resplit?: boolean }
   | { type: "team" }
   | { type: "profile" }
   | null
@@ -26,6 +28,8 @@ type DashboardContext = Navigation & {
   canManage: (projectId: string) => boolean
   /** Accès aux rapports d'équipe (sinon, statistiques limitées à ses propres chiffres). */
   canViewReports: boolean
+  /** Lien vers le studio de contenus (administrateurs, si STUDIO_URL est défini). */
+  studioUrl?: string
   navigate: (next: Partial<Navigation>) => void
   dialog: DialogState
   openDialog: (dialog: DialogState) => void
@@ -37,7 +41,7 @@ const Context = createContext<DashboardContext | null>(null)
  * État de navigation du dashboard. Il est reflété dans l'URL (?s=&p=&t=) pour survivre à une
  * actualisation, sans créer de nouvelle page.
  */
-export function DashboardProvider({ viewer, children }: { viewer: Profile; children: ReactNode }) {
+export function DashboardProvider({ viewer, studioUrl, children }: { viewer: Profile; studioUrl?: string; children: ReactNode }) {
   const params = useSearchParams()
   const [dialog, openDialog] = useState<DialogState>(null)
   // Les changements des autres utilisateurs apparaissent sans actualiser la page.
@@ -71,6 +75,7 @@ export function DashboardProvider({ viewer, children }: { viewer: Profile; child
     <Context
       value={{
         viewer: me,
+        studioUrl,
         isOwner,
         canManage,
         canViewReports: isOwner || me.can_view_reports,

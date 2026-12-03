@@ -52,22 +52,22 @@ begin
     ('c0000000-0000-0000-0000-000000000013', 'Association Vélo Vert (démo)', 'Vélo Vert', 'contact@velovert.test',
      'Prospect : devis envoyé, pas encore de projet.');
 
-  -- ─── Projets : tous les statuts, en retard, archivé, sans client, sans tâche ──
-  insert into public.projects (id, name, description, client_id, due_date, status, archived_at) values
+  -- ─── Projets : tous les statuts, en retard, clos, sans client, sans tâche ──
+  insert into public.projects (id, name, description, client_id, due_date, status) values
     ('a0000000-0000-0000-0000-000000000010', 'Refonte site vitrine (démo)', 'Nouveau site du studio : 6 pages, blog et formulaire de contact.',
-     'c0000000-0000-0000-0000-000000000010', current_date + 20, 'in_progress', null),
+     'c0000000-0000-0000-0000-000000000010', current_date + 20, 'in_progress'),
     ('a0000000-0000-0000-0000-000000000011', 'App de réservation (démo)', 'Application mobile de prise de rendez-vous. Échéance dépassée.',
-     'c0000000-0000-0000-0000-000000000012', current_date - 3, 'in_progress', null),
+     'c0000000-0000-0000-0000-000000000012', current_date - 3, 'in_progress'),
     ('a0000000-0000-0000-0000-000000000012', 'Dashboard SaaS (démo)', 'Projet interne, sans client.',
-     null, current_date + 60, 'planned', null),
+     null, current_date + 60, 'planned'),
     ('a0000000-0000-0000-0000-000000000013', 'Audit SEO (démo)', 'En pause le temps que le client valide le budget.',
-     'c0000000-0000-0000-0000-000000000011', null, 'paused', null),
+     'c0000000-0000-0000-0000-000000000011', null, 'paused'),
     ('a0000000-0000-0000-0000-000000000014', 'Boutique en ligne (démo)', 'Livrée et clôturée.',
-     'c0000000-0000-0000-0000-000000000011', current_date - 50, 'done', null),
+     'c0000000-0000-0000-0000-000000000011', current_date - 50, 'done'),
     ('a0000000-0000-0000-0000-000000000015', 'Prototype IA (démo)', 'Idée à explorer : aucune tâche pour l''instant.',
-     null, null, 'planned', null),
-    ('a0000000-0000-0000-0000-000000000016', 'Ancien site (démo)', 'Projet terminé l''an dernier, archivé.',
-     'c0000000-0000-0000-0000-000000000010', current_date - 120, 'done', now() - interval '60 days');
+     null, null, 'planned'),
+    ('a0000000-0000-0000-0000-000000000016', 'Ancien site (démo)', 'Projet terminé l''an dernier, clos.',
+     'c0000000-0000-0000-0000-000000000010', current_date - 120, 'closed');
 
   insert into public.project_members (project_id, user_id) values
     ('a0000000-0000-0000-0000-000000000010', alex), ('a0000000-0000-0000-0000-000000000010', sam), ('a0000000-0000-0000-0000-000000000010', ines),

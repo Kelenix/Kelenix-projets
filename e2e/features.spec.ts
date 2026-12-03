@@ -1,14 +1,12 @@
 import { expect, test } from "@playwright/test"
-import { goTo, login, OWNER, searchProject } from "./helpers"
+import { goTo, login, openProject, OWNER } from "./helpers"
 
 test("calendrier, tags, heures facturables et validées, journal d'audit, absences et jours fériés", async ({ page }) => {
   test.setTimeout(150_000)
   const id = Date.now().toString(36)
   const title = "Rédiger les mentions légales"
   await login(page, OWNER)
-  await goTo(page, "Projets")
-  await searchProject(page, "Site e-commerce (démo)")
-  await page.getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
+  await openProject(page, "Site e-commerce (démo)", "Suivi")
 
   // Vue calendrier
   await page.getByRole("tab", { name: "Calendrier" }).click()

@@ -267,6 +267,8 @@ jobs:
           SERVICE_ROLE_KEY: ${{ secrets.SERVICE_ROLE_KEY }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STUDIO_URL: ${{ vars.STUDIO_URL }}
         run: |
           {
             echo "DOMAIN=${{ vars.DOMAIN }}"
@@ -282,6 +284,8 @@ jobs:
             echo "JWT_SECRET=$JWT_SECRET"
             echo "ANON_KEY=$ANON_KEY"
             echo "SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"
+            echo "STUDIO_URL=$STUDIO_URL"
           } | ssh "$SSH_TARGET" 'umask 077 && cat > /opt/kelenix/.env.prod'
       - name: Déploiement en production
         run: printf '%s\n' "${{ github.actor }}" "${{ secrets.GITHUB_TOKEN }}" | ssh "$SSH_TARGET" 'bash /opt/kelenix/deploy.sh prod'

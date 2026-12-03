@@ -30,7 +30,7 @@ export function StatisticsSection() {
   const [projectId, setProjectId] = useState("")
   const [weeks, setWeeks] = useState<(typeof PERIODS)[number]>(8)
 
-  const projects = useMemo(() => (projectsQuery.data ?? []).filter((p) => !p.archived_at), [projectsQuery.data])
+  const projects = useMemo(() => (projectsQuery.data ?? []).filter((p) => p.status !== "closed"), [projectsQuery.data])
   const teamView = canViewReports || (!!projectId && canManage(projectId))
   const managesSome = projects.some((p) => p.manager_ids.includes(viewer.id))
 

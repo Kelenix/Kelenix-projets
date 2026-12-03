@@ -25,16 +25,16 @@ export function OverviewSection() {
 
   const data = useMemo(() => {
     const projects = projectsQuery.data ?? []
-    const live = new Set(projects.filter((p) => !p.archived_at).map((p) => p.id))
+    const live = new Set(projects.filter((p) => p.status !== "closed").map((p) => p.id))
     const tasks = (tasksQuery.data ?? []).filter((t) => live.has(t.project_id))
     // Échéance la plus proche d'abord (sans échéance en dernier).
     const activeProjects = projects
-      .filter((p) => !p.archived_at && p.status === "in_progress")
+      .filter((p) => p.status === "in_progress")
       .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))
     const tasksByProject = Map.groupBy(tasks, (t) => t.project_id)
-    // Alertes budget : projets non archivés à 80 % ou plus de leur budget d'heures, les pires d'abord.
+    // Alertes budget : projets non clos à 80 % ou plus de leur budget d'heures, les pires d'abord.
     const budgetAlerts = projects
-      .filter((p) => !p.archived_at)
+      .filter((p) => p.status !== "closed")
       .map((p) => ({
         project: p,
         budget: budgetStatus(totals((tasksByProject.get(p.id) ?? []).flatMap((t) => t.time_entries)).work, p.budget_minutes),

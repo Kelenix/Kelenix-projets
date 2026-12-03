@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
-import { goTo, login, OWNER, searchProject } from "./helpers"
+import { goTo, login, openProject, OWNER } from "./helpers"
 
-test("suivi des projets : budget et alerte, statuts, tâches par état, jalons, charge, dépassements", async ({ page }) => {
+test("suivi des projets : budget et alerte, filtres par statut, tâches par état, jalons, charge, dépassements", async ({ page }) => {
   test.setTimeout(120_000)
   const id = Date.now().toString(36)
   const project = "Refonte site vitrine (démo)"
@@ -10,19 +10,21 @@ test("suivi des projets : budget et alerte, statuts, tâches par état, jalons, 
   // Alerte de budget dès la vue d'ensemble (le projet de démo dépasse son budget de 15 h).
   await expect(page.getByRole("alert", { name: "Alertes de budget" })).toContainText(project)
 
-  // Projets par statut : actifs, suspendus, terminés.
-  await goTo(page, "Projets")
-  const byStatus = page.getByRole("group", { name: "Projets par statut" })
-  await byStatus.getByRole("button", { name: /^Suspendus/ }).click()
-  await expect(page.getByRole("button", { name: /Audit SEO \(démo\)/ })).toBeVisible()
-  await expect(page.getByRole("button", { name: new RegExp(project.replace(/[()]/g, "\\$&")) })).toHaveCount(0)
-  await byStatus.getByRole("button", { name: /^Suspendus/ }).click()
+  // Filtres de la liste : « Actifs » par défaut (en pause compris), « Livrés » à part.
+  await goTo(page, "Projets clients")
+  const list = page.getByRole("region", { name: "Liste des projets" })
+  const filters = list.getByRole("group", { name: "Filtrer les projets" })
+  await expect(filters.getByRole("button", { name: "Actifs", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(list.getByRole("button", { name: /Audit SEO \(démo\)/ })).toBeVisible()
+  await expect(list.getByRole("button", { name: /Boutique en ligne \(démo\)/ })).toHaveCount(0)
+  await filters.getByRole("button", { name: "Livrés", exact: true }).click()
+  await expect(list.getByRole("button", { name: /Boutique en ligne \(démo\)/ })).toBeVisible()
+  await expect(list.getByRole("button", { name: /Refonte site vitrine \(démo\)/ })).toHaveCount(0)
 
-  // Fiche projet : tâches par état, heures investies face au budget, jalons.
-  await searchProject(page, project)
-  await page.getByRole("button", { name: new RegExp(project.replace(/[()]/g, "\\$&")) }).click()
-  await expect(page.getByText("Budget d'heures dépassé de")).toBeVisible()
-  await expect(page.getByRole("definition").filter({ hasText: /\d/ }).first()).toBeVisible()
+  // Fiche projet, onglet « Suivi » : tâches par état, heures investies face au budget, jalons.
+  const sheet = await openProject(page, project, "Suivi")
+  await expect(sheet.getByText("Budget d'heures dépassé de")).toBeVisible()
+  await expect(sheet.getByRole("definition").filter({ hasText: /\d/ }).first()).toBeVisible()
   const milestones = page.getByRole("list", { name: "Jalons du projet" })
   await expect(milestones.getByRole("listitem").filter({ hasText: "Recette client" })).toContainText("En retard")
 

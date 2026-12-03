@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { login, logout, OWNER } from "./helpers"
+import { goTo, login, logout, OWNER } from "./helpers"
 
 test("équipe : ajout d'un collaborateur, accès à un projet, puis retrait", async ({ page }) => {
   const id = Date.now().toString(36)
@@ -23,7 +23,7 @@ test("équipe : ajout d'un collaborateur, accès à un projet, puis retrait", as
 
   // Le nouveau collaborateur ne voit que le projet autorisé.
   await login(page, member)
-  await page.getByRole("navigation", { name: "Navigation principale" }).first().getByRole("button", { name: "Projets", exact: true }).click()
+  await goTo(page, "Projets clients")
   await expect(page.getByRole("button", { name: /Application mobile \(démo\)/ })).toBeVisible()
   await expect(page.getByRole("button", { name: /Site e-commerce \(démo\)/ })).toHaveCount(0)
   await logout(page)

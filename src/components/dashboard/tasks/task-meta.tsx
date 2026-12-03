@@ -52,11 +52,13 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   )
 }
 
+// Devis envoyé orange, en cours bleu, en pause et clos gris, livré vert.
 const PROJECT_STATUS_STYLES: Record<ProjectStatus, string> = {
-  planned: "bg-muted text-foreground",
-  in_progress: "bg-accent text-accent-foreground",
-  paused: "bg-warning/15 text-[oklch(0.5_0.14_55)]",
+  planned: "bg-warning/15 text-[oklch(0.5_0.14_55)]",
+  in_progress: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+  paused: "bg-muted text-muted-foreground",
   done: "bg-success/15 text-[oklch(0.42_0.11_155)]",
+  closed: "bg-muted text-muted-foreground",
 }
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
