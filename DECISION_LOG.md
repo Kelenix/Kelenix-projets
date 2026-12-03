@@ -5,6 +5,22 @@
 
 ---
 
+## ADR-031 : Import complet du cahier des charges, tâches affectées, sans tiret cadratin
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté (complète ADR-029)
+- **Décideur** : l'utilisateur (« Oui, affecte-les-moi », retours sur l'import du cahier « Jardin du Wouri »), mis en œuvre par Claude
+- **Contexte** : Après un import, les tâches n'avaient personne : elles n'apparaissaient pas dans « Mes tâches » et l'onglet Tâches n'offrait pas de bouton pour les affecter. Le client, ses coordonnées, les dates, le budget, l'échéancier, le paiement déjà reçu et les conditions (moyens de paiement acceptés) figuraient dans le document mais n'étaient pas repris. L'IA écrivait des tirets cadratins, que l'utilisateur refuse partout.
+- **Décision** :
+  - Les tâches importées, redécoupées ou ajoutées dans une phase sont affectées à leur auteur s'il est membre du projet. Une tâche sans personne affiche un bouton « Affecter ». Rattrapage des tâches créées depuis le 3 décembre 2026.
+  - La sortie structurée de l'IA comprend le client (raison sociale de préférence), son e-mail et son téléphone, les dates, la devise, le budget, l'échéancier, les paiements reçus et des notes internes. `apply_project_plan` les enregistre sans jamais écraser ce qui est déjà saisi ; les valeurs illisibles (date impossible, e-mail invalide) sont ignorées au lieu de faire échouer l'import. L'argent et les notes ne sont écrits que pour un administrateur, comme le veut la RLS.
+  - Pas de tiret cadratin ni demi-cadratin : consigne à l'IA, filet côté serveur (« A, B »), textes de l'interface revus, nettoyage des projets déjà importés.
+- **Alternatives écartées** : demander le client dans le formulaire d'import (l'utilisateur veut que l'IA le trouve) ; ré-extraire l'argent des projets déjà importés (le document n'est pas conservé).
+- **Conséquences** : un projet déjà importé garde ses données client et financières telles quelles ; pour en profiter, réimporter le document.
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-030 — Avis sans correctif dans une dépendance du SDK Anthropic
 
 - **Date** : 2026-12-03

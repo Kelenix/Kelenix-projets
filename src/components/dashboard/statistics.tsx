@@ -179,7 +179,7 @@ export function StatisticsSection() {
                       <td className="py-3 pr-4 text-right tabular-nums">{m.total - m.status.done}</td>
                       <td className="py-3 pr-4 text-right tabular-nums">{m.completedInPeriod}</td>
                       <td className="py-3 pr-4 text-right tabular-nums">
-                        {m.id === null ? "—" : m.timeInPeriod === 0 ? "0 min" : formatDuration(m.timeInPeriod)}
+                        {m.id === null ? "" : m.timeInPeriod === 0 ? "0 min" : formatDuration(m.timeInPeriod)}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums">
                         <Flag value={m.overdue} icon={<CircleAlert className="size-3.5" aria-hidden />} />
@@ -187,7 +187,7 @@ export function StatisticsSection() {
                       <td className="py-3 pr-4 text-right tabular-nums">
                         <Flag value={m.blocked} icon={<Ban className="size-3.5" aria-hidden />} />
                       </td>
-                      <td className="py-3 text-right tabular-nums">{m.total === 0 ? "—" : `${m.completionRate} %`}</td>
+                      <td className="py-3 text-right tabular-nums">{m.total === 0 ? "0 %" : `${m.completionRate} %`}</td>
                     </tr>
                   ))}
                 </tbody>

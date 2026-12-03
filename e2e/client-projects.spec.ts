@@ -60,7 +60,7 @@ test("projets clients : notes enregistrées automatiquement, récapitulatif copi
   expect(recap).toContain("• Budget : 4 800,00 €")
   expect(recap).toContain("• Reste à régler : 3 360,00 €")
   expect(recap).toContain("Acompte au démarrage (30 %) : 1 440,00 €")
-  expect(recap).toMatch(/Merci pour votre confiance, Alex — Kelenix Tech$/)
+  expect(recap).toMatch(/Merci pour votre confiance, Alex, Kelenix Tech$/)
 })
 
 test("projets clients : import d'un cahier des charges (IA simulée)", async ({ page }) => {
@@ -77,6 +77,15 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
           title,
           kind: "site",
           description: "Site vitrine de l'hôtel avec réservation.",
+          client_email: "",
+          client_phone: "",
+          start_date: "",
+          due_date: "2027-03-31",
+          currency: "XAF",
+          budget: 1500000,
+          installments: [{ label: "Acompte (40 %)", amount: 600000, due_date: "2026-12-10" }],
+          payments: [],
+          notes: "",
           source_file: "cahier.docx",
           phases: [
             { name: "Cadrage", tasks: [{ title: "Atelier de lancement", detail: "", hours: 2, done: true }] },
@@ -107,9 +116,25 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
   const sheet = page.getByRole("region", { name: `Fiche du projet ${title}` })
   await expect(sheet).toContainText("1/2 tâches faites · 50 % · 8,5 h estimées · reste 6,5 h")
   await expect(sheet.getByText("Source : cahier.docx")).toBeVisible()
+  // Dates, devise, budget et échéancier repris du document.
+  await expect(sheet).toContainText("Livraison : 31 mars 2027")
+  await expect(sheet.getByRole("definition").first()).toContainText(/1\s500\s000/)
+  await sheet.getByRole("tab", { name: "Paiements", exact: true }).click()
+  await expect(sheet).toContainText("Acompte (40 %)")
+  await sheet.getByRole("tab", { name: "Tâches", exact: true }).click()
   await expect(sheet.getByRole("region", { name: "Phase Cadrage" })).toContainText("Atelier de lancement")
   await expect(sheet.getByRole("region", { name: "Phase Réalisation" })).toContainText("Pages et réservation")
 
+  // Les tâches importées reviennent à leur auteur ; on peut les désaffecter depuis la liste.
+  await sheet.getByRole("button", { name: "Collaborateurs affectés à « Atelier de lancement »" }).click()
+  await page.getByRole("menuitemcheckbox", { name: /Alex Martin/ }).click()
+  await page.keyboard.press("Escape")
+  await expect(sheet.getByRole("region", { name: "Phase Cadrage" }).getByRole("button", { name: "Affecter « Atelier de lancement »" })).toBeVisible()
+  await goTo(page, "Mes tâches")
+  await expect(page.getByRole("button", { name: "Pages et réservation" }).filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByText("Atelier de lancement")).toHaveCount(0)
+
+  await openProject(page, title)
   await sheet.getByRole("button", { name: "Supprimer", exact: true }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer définitivement" }).click()
   await expect(sheet).toHaveCount(0)

@@ -29,7 +29,7 @@ export function ExpensesTab() {
   async function onDelete(e: Expense) {
     const ok = await confirm({
       title: "Supprimer cette dépense ?",
-      description: `${e.description} — ${money(e.amount_cents)} du ${formatDate(e.spent_on)}.`,
+      description: `${e.description} : ${money(e.amount_cents)} du ${formatDate(e.spent_on)}.`,
       confirmLabel: "Supprimer",
       destructive: true,
     })
@@ -39,7 +39,7 @@ export function ExpensesTab() {
   return (
     <>
       <Panel
-        title={`Les 4 types de dépense — ${monthLabel(month)}`}
+        title={`Les 4 types de dépense (${monthLabel(month)})`}
         description="Chaque dépense est rangée dans une enveloppe de votre répartition ; son montant est déduit du budget de cette enveloppe."
       >
         <Envelopes summary={summary} legend />

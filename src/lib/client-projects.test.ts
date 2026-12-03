@@ -217,14 +217,14 @@ describe("récapitulatif client", () => {
         installments: installmentStates([installment("a", "2026-11-25", 100_000)], [{ installment_id: "a" }], "2026-12-03"),
         payments: [{ amount_cents: 100_000 }],
         dueDate: "2026-12-20",
-        signature: "Lionel — Kelenix Tech",
+        signature: "Lionel, Kelenix Tech",
       })
     )
     expect(text).toContain("« Site vitrine »")
     expect(text).toContain("40 % des tâches terminées")
     expect(text).toContain("Reste à régler : 600,00 €")
-    expect(text).toContain("Tranche a : 1 000,00 € — 25 nov. 2026 — réglé")
+    expect(text).toContain("Tranche a : 1 000,00 €, échéance le 25 nov. 2026, réglé")
     expect(text).toContain("Livraison prévue le 20 déc. 2026.")
-    expect(text.endsWith("Merci pour votre confiance,\nLionel — Kelenix Tech")).toBe(true)
+    expect(text.endsWith("Merci pour votre confiance,\nLionel, Kelenix Tech")).toBe(true)
   })
 })

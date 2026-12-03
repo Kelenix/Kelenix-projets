@@ -21,9 +21,9 @@ function Heading({ title, category }: { title: string; category?: Category }) {
 export function SavingsTab() {
   return (
     <>
-      <Heading title="Fonds d'urgence — Stabilité" category="stability" />
+      <Heading title="Fonds d'urgence (Stabilité)" category="stability" />
       <StabilityTab />
-      <Heading title="Investissements — Croissance" category="growth" />
+      <Heading title="Investissements (Croissance)" category="growth" />
       <GrowthTab />
       <Heading title="Objectifs" />
       <GoalsTab />

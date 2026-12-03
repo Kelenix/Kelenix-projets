@@ -55,14 +55,14 @@ export function StabilityTab() {
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Solde du fonds d'urgence" value={money(balance)} accent="stability" />
-        <StatCard label="Progression vers l'objectif" value={progress === null ? "—" : `${progress} %`}>
+        <StatCard label="Progression vers l'objectif" value={progress === null ? "Aucun objectif" : `${progress} %`}>
           {goal ? (
             <Meter value={balance} max={goal} threshold={101} label="Progression du fonds d'urgence" color="var(--fin-stability)" />
           ) : (
             <span className="text-xs text-muted-foreground">Définissez un objectif ci-dessous</span>
           )}
         </StatCard>
-        <StatCard label="Mois de dépenses essentielles couverts" value={coverage === null ? "—" : String(coverage).replace(".", ",")}>
+        <StatCard label="Mois de dépenses essentielles couverts" value={coverage === null ? "Non calculé" : String(coverage).replace(".", ",")}>
           <span className="text-xs text-muted-foreground">
             {coverage === null ? "Il faut des dépenses essentielles enregistrées" : "Sur la moyenne des 3 derniers mois"}
           </span>

@@ -119,7 +119,7 @@ export function OverviewTab() {
         </Empty>
       )}
 
-      <Panel title={`Vos enveloppes — ${monthLabel(month)}`} description="Revenus reçus répartis selon votre répartition ; chaque dépense est déduite de son enveloppe.">
+      <Panel title={`Vos enveloppes (${monthLabel(month)})`} description="Revenus reçus répartis selon votre répartition ; chaque dépense est déduite de son enveloppe.">
         <Envelopes summary={current} />
       </Panel>
 

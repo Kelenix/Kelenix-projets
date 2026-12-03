@@ -143,7 +143,7 @@ export function AssigneeStack({ task, profiles }: { task: Pick<Task, "assignee_i
 
 /** Écart réel − estimé : un dépassement est signalé par « + » et la couleur d'alerte. */
 export function Gap({ estimated, actual }: { estimated: number | null; actual: number }) {
-  if (estimated === null) return <span className="text-muted-foreground">—</span>
+  if (estimated === null) return <span className="text-muted-foreground">Non estimé</span>
   const diff = actual - estimated
   if (Math.abs(diff) < 60_000) return <span className="text-muted-foreground">0</span>
   return (
