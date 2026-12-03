@@ -16,7 +16,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as co
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 // Consigne du cahier des charges du module, complétée par le contexte de l'agence.
-const INSTRUCTIONS = `Tu es chef de projet technique. Découpe le projet en 4 à 7 phases, dans l'ordre réel de réalisation : cadrage et validation avec le client, conception (maquettes), développement, tests, sécurité, mise en ligne, formation du client et livraison. Mets 3 à 8 tâches par phase. Chaque tâche a un titre court qui commence par un verbe, un détail d'une phrase et une estimation en heures. Ne devine jamais : une tâche n'est marquée faite que si le document le dit clairement. Relève aussi ce que le document donne sur le client (raison sociale, e-mail, téléphone), les dates de démarrage et de livraison, la devise, le budget, l'échéancier, les paiements déjà reçus et, en notes, les conditions utiles qui n'ont pas d'autre place ; laisse vide ce qui n'y figure pas. Réponds uniquement en JSON.
+const INSTRUCTIONS = `Tu es chef de projet technique. Découpe le projet en 4 à 7 phases, dans l'ordre réel de réalisation : cadrage et validation avec le client, conception (maquettes), développement, tests, sécurité, mise en ligne, formation du client et livraison. Mets 3 à 8 tâches par phase. Chaque tâche a un titre court qui commence par un verbe, un détail d'une phrase, une estimation en heures et une checklist de 2 à 5 étapes concrètes. Ne devine jamais : une tâche ou une étape n'est marquée faite que si le document le dit clairement ; pour une tâche en cours (par exemple « 60 % »), coche les étapes que le document donne comme terminées. Relève aussi ce que le document donne sur le client (raison sociale, e-mail, téléphone), les dates de démarrage et de livraison, la devise, le budget, l'échéancier, les paiements déjà reçus et, en notes, les conditions utiles qui n'ont pas d'autre place ; laisse vide ce qui n'y figure pas. Réponds uniquement en JSON.
 
 Tu travailles pour Kelenix Tech, agence qui réalise des sites web, des applications mobiles, des SaaS, des automatisations IA et des formations. Rédige en français, sans tiret cadratin ni demi-cadratin : sépare avec une virgule, deux-points ou des parenthèses. Type du projet : site (site web), app (application mobile), saas, automation (automatisation IA), training (formation) ou other.`
 
@@ -33,7 +33,12 @@ function withoutDashes(plan: Plan): Plan {
     installments: plan.installments.map((i) => ({ ...i, label: noDash(i.label) })),
     phases: plan.phases.map((phase) => ({
       name: noDash(phase.name),
-      tasks: phase.tasks.map((task) => ({ ...task, title: noDash(task.title), detail: noDash(task.detail) })),
+      tasks: phase.tasks.map((task) => ({
+        ...task,
+        title: noDash(task.title),
+        detail: noDash(task.detail),
+        checklist: task.checklist.map((item) => ({ ...item, label: noDash(item.label) })),
+      })),
     })),
   }
 }
