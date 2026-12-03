@@ -148,6 +148,14 @@ export const planSchema = z.object({
           detail: z.string().describe("Une phrase."),
           hours: z.number().describe("Estimation en heures."),
           done: z.boolean().describe("Vrai seulement si le document dit clairement que c'est déjà fait."),
+          checklist: z
+            .array(
+              z.object({
+                label: z.string().describe("Étape courte et vérifiable, qui commence par un verbe."),
+                done: z.boolean().describe("Vrai seulement si le document dit clairement que cette étape est faite."),
+              })
+            )
+            .describe("Checklist de 2 à 5 étapes concrètes pour terminer la tâche, dans l'ordre."),
         })
       ),
     })
