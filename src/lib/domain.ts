@@ -30,10 +30,11 @@ export type Role = Enums<"app_role">
 export type ProjectRole = "member" | "manager"
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
-  planned: "Prévu",
+  planned: "Devis envoyé",
   in_progress: "En cours",
   paused: "En pause",
-  done: "Terminé",
+  done: "Livré",
+  closed: "Clos",
 }
 
 export const TASK_STATUSES: TaskStatus[] = ["todo", "in_progress", "rescheduled", "done"]

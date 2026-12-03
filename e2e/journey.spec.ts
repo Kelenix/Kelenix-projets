@@ -41,37 +41,46 @@ test("parcours complet du propriétaire", async ({ page }) => {
   await clientDialog.getByRole("button", { name: "Créer le client" }).click()
   await expect(page.getByText(clientName)).toBeVisible()
 
-  // Création d'un projet lié au client, avec le collaborateur comme membre
-  await goTo(page, "Projets")
-  await page.getByRole("button", { name: "Nouveau projet" }).click()
+  // « Projet vide » lié au client, en euros, avec le collaborateur comme membre
+  await goTo(page, "Projets clients")
+  await page.getByRole("button", { name: "Projet vide" }).click()
   const projectDialog = page.getByRole("dialog")
-  await projectDialog.getByLabel("Nom du projet").fill(projectName)
-  await projectDialog.getByLabel("Client (facultatif)").selectOption({ label: clientName })
+  await projectDialog.getByRole("button", { name: "Créer le projet" }).click()
+  await expect(projectDialog.getByText("Le titre est obligatoire.")).toBeVisible()
+  await projectDialog.getByLabel("Client (facultatif)").fill(clientName)
+  await projectDialog.getByLabel("Titre du projet").fill(projectName)
   await projectDialog.getByLabel("Statut").selectOption("in_progress")
-  // Échéance dépassée d'un an : le projet figure en tête de la vue d'ensemble (triée par échéance).
-  await projectDialog.getByLabel("Échéance (facultatif)").fill(new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10))
+  await projectDialog.getByLabel("Devise").selectOption("EUR")
+  await projectDialog.getByLabel("Budget (facultatif)").fill("1600")
+  // Livraison dépassée d'un an : le projet figure en tête de la vue d'ensemble (triée par échéance).
+  await projectDialog.getByLabel("Livraison (facultatif)").fill(new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10))
   await projectDialog.getByLabel("Accès de Sam Leroy (démo)").selectOption("member")
   await projectDialog.getByRole("button", { name: "Créer le projet" }).click()
-  await page.getByRole("button", { name: new RegExp(projectName) }).click()
-  await expect(page.getByRole("heading", { level: 2, name: projectName })).toBeVisible()
-  await expect(page.getByText("Aucune tâche").first()).toBeVisible()
 
-  // Ajout de deux tâches : l'une assignée au collaborateur, l'autre à soi par défaut
-  for (const [title, assignee] of [
-    ["Rédiger le cahier de recette", "Sam Leroy (démo)"],
-    ["Préparer la mise en ligne", null],
+  // La fiche s'ouvre : client, budget et reste à payer, aucune tâche
+  const project = page.getByRole("region", { name: `Fiche du projet ${projectName}` })
+  await expect(project.getByRole("heading", { level: 2, name: projectName })).toBeVisible()
+  await expect(project).toContainText(clientName)
+  await expect(project.getByRole("definition").nth(2)).toHaveText("1 600,00 €")
+  await expect(project.getByText("Aucune tâche pour l'instant.")).toBeVisible()
+
+  // Deux tâches ajoutées directement dans la fiche, avec leurs heures estimées
+  const noPhase = project.getByRole("region", { name: "Phase Sans phase" })
+  await noPhase.getByRole("button", { name: "Ajouter une tâche" }).click()
+  for (const [title, hours] of [
+    ["Rédiger le cahier de recette", "3"],
+    ["Préparer la mise en ligne", "1,5"],
   ] as const) {
-    await page.getByRole("button", { name: "Nouvelle tâche" }).click()
-    const taskDialog = page.getByRole("dialog")
-    await taskDialog.getByLabel("Titre").fill(title)
-    if (assignee) await taskDialog.getByLabel("Responsable").selectOption({ label: assignee })
-    else await expect(taskDialog.getByLabel("Responsable")).toHaveValue(/.+/)
-    await taskDialog.getByRole("button", { name: "Créer la tâche" }).click()
-    await expect(taskDialog).toBeHidden()
+    await noPhase.getByLabel("Nouvelle tâche dans « Sans phase »").fill(title)
+    await noPhase.getByLabel("Heures estimées").fill(hours)
+    await noPhase.getByRole("button", { name: "Ajouter", exact: true }).click()
+    await expect(noPhase.getByText(title, { exact: true })).toBeVisible()
   }
-  await expect(page.getByText("0 tâche terminée sur 2")).toBeVisible()
+  await expect(project).toContainText("0/2 tâches faites · 0 % · 4,5 h estimées · reste 4,5 h")
 
-  // Changement de statut par glisser-déposer
+  // Onglet « Suivi » : Kanban, changement de statut par glisser-déposer
+  await project.getByRole("tab", { name: "Suivi", exact: true }).click()
+  await expect(page.getByText("0 tâche terminée sur 2")).toBeVisible()
   const card = page.locator('[aria-roledescription="tâche déplaçable"]', { hasText: "Préparer la mise en ligne" })
   const doneColumn = page.getByRole("region", { name: /^Terminé/ })
   await dragTo(page, card, doneColumn)
@@ -82,6 +91,7 @@ test("parcours complet du propriétaire", async ({ page }) => {
   await page.getByRole("button", { name: "Rédiger le cahier de recette", exact: true }).click()
   const sheet = page.getByRole("dialog")
   await sheet.getByLabel("Statut").selectOption("in_progress")
+  await sheet.getByLabel("Responsable").selectOption({ label: "Sam Leroy (démo)" })
   await sheet.getByLabel("Nouvel élément de checklist").fill("Lister les cas de test")
   await sheet.getByRole("button", { name: "Ajouter", exact: true }).first().click()
   await expect(sheet.getByText("Lister les cas de test")).toBeVisible()
@@ -115,33 +125,36 @@ test("parcours complet du propriétaire", async ({ page }) => {
   await expect(recipeCard.getByRole("button", { name: /^Démarrer le chrono/ })).toBeVisible()
   await expect(people.getByRole("listitem")).toHaveCount(1)
 
-  // Persistance après actualisation
+  // Persistance après actualisation (la fiche reste ouverte, onglet « Tâches »)
   await page.reload()
-  await expect(page.getByText("1 tâche terminée sur 2")).toBeVisible()
+  await expect(project).toContainText("1/2 tâches faites · 50 %")
 
   // Vue d'ensemble : le projet actif et sa progression
   await goTo(page, "Vue d'ensemble")
   await expect(page.getByRole("button", { name: new RegExp(`${projectName}.*1 tâche terminée sur 2`) })).toBeVisible()
 
-  // Clôture avec alerte sur les tâches ouvertes, puis archivage
-  await page.getByRole("button", { name: new RegExp(projectName) }).click()
-  await page.getByRole("button", { name: "Clôturer" }).click()
+  // Passage au statut « Livré » avec alerte sur les tâches ouvertes
+  await page.getByRole("button", { name: new RegExp(projectName) }).first().click()
+  await project.getByLabel("Statut du projet").selectOption("done")
   await expect(page.getByRole("alertdialog")).toContainText("1 tâche est encore ouverte")
-  await page.getByRole("button", { name: "Clôturer le projet" }).click()
-  await expect(page.getByText("Terminé").first()).toBeVisible()
-  await page.getByRole("button", { name: "Archiver" }).click()
-  await expect(page.getByText("Archivé", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Tous les projets" }).click()
-  await expect(page.getByRole("button", { name: new RegExp(projectName) })).toHaveCount(0)
-  await page.getByLabel("Filtrer par statut").selectOption("archived")
-  await expect(page.getByRole("button", { name: new RegExp(projectName) })).toBeVisible()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Marquer livré" }).click()
+  await expect(project.getByLabel("Statut du projet")).toHaveValue("done")
+  // Retour à la liste : le projet livré quitte les « Actifs » et rejoint les « Livrés ».
+  await project.getByRole("button", { name: "Tous les projets" }).click()
+  const list = page.getByRole("region", { name: "Liste des projets" })
+  await expect(list.getByRole("button", { name: "Actifs", exact: true })).toBeVisible()
+  await expect(list.getByRole("button", { name: new RegExp(projectName) })).toHaveCount(0)
+  await list.getByRole("button", { name: "Livrés", exact: true }).click()
+  await list.getByRole("button", { name: new RegExp(projectName) }).click()
 
-  // Suppression d'une tâche avec confirmation (projet archivé, toujours consultable)
-  await page.getByRole("button", { name: new RegExp(projectName) }).click()
-  await page.getByRole("button", { name: "Préparer la mise en ligne", exact: true }).click()
-  await page.getByRole("button", { name: "Supprimer la tâche" }).click()
+  // Suppression d'une tâche, puis du projet, avec confirmation
+  await project.getByRole("button", { name: "Supprimer « Préparer la mise en ligne »" }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click()
-  await expect(page.getByText("0 tâche terminée sur 1")).toBeVisible()
+  await expect(project).toContainText("0/1 tâches faites")
+  await project.getByRole("button", { name: "Supprimer", exact: true }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer définitivement" }).click()
+  await expect(project).toHaveCount(0)
+  await expect(list.getByRole("button", { name: new RegExp(projectName) })).toHaveCount(0)
 
   await logout(page)
   await page.goto("/")
@@ -150,12 +163,16 @@ test("parcours complet du propriétaire", async ({ page }) => {
 
 test("permissions du collaborateur", async ({ page }) => {
   await login(page, COLLABORATOR)
-  await goTo(page, "Projets")
+  await goTo(page, "Projets clients")
+  await page.getByRole("region", { name: "Liste des projets" }).getByRole("button", { name: "Tous", exact: true }).click()
   await searchProject(page, "Site e-commerce (démo)")
   await expect(page.getByRole("button", { name: /Site e-commerce \(démo\)/ })).toBeVisible()
   await searchProject(page, "Application mobile (démo)")
   await expect(page.getByRole("button", { name: /Application mobile \(démo\)/ })).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Nouveau projet" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Projet vide" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Importer un cahier des charges" })).toHaveCount(0)
+  // Ni montants ni filtre « reste à payer » pour un collaborateur.
+  await expect(page.getByRole("button", { name: "Avec un reste à payer" })).toHaveCount(0)
 
   await goTo(page, "Clients")
   await expect(page.getByRole("button", { name: "Nouveau client" })).toHaveCount(0)

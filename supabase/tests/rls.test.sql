@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(83);
+select plan(99);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -384,6 +384,66 @@ select is_empty($$select id from public.fin_incomes$$, 'finances : un collaborat
 select throws_ok(
   $$insert into public.fin_incomes (amount_cents, received_on, source) values (100, current_date, 'Test')$$,
   '42501', null, 'finances : espace réservé aux administrateurs'
+);
+
+-- Projets clients : l'argent du client et les notes internes sont réservés aux administrateurs.
+select is_empty($$select project_id from public.project_billing$$, 'projets clients : un collaborateur ne voit ni budget ni notes');
+select is_empty($$select id from public.project_payments$$, 'projets clients : un collaborateur ne voit pas les paiements');
+select throws_ok(
+  $$insert into public.project_payments (project_id, amount_cents, paid_on) values ('a0000000-0000-0000-0000-000000000001', 100, current_date)$$,
+  '42501', null, 'projets clients : un collaborateur n''enregistre pas de paiement'
+);
+select is(
+  (select count(*)::int from public.project_phases where project_id = 'a0000000-0000-0000-0000-000000000001'), 2,
+  'projets clients : un collaborateur voit les phases de son projet'
+);
+select throws_ok(
+  $$insert into public.project_phases (project_id, name) values ('a0000000-0000-0000-0000-000000000001', 'Intrus')$$,
+  '42501', null, 'projets clients : un collaborateur ne crée pas de phase'
+);
+select throws_ok(
+  $$select public.apply_project_plan('a0000000-0000-0000-0000-000000000001', '{"phases": []}')$$,
+  'P0001', null, 'projets clients : un collaborateur ne remplace pas le découpage d''un projet'
+);
+select set_config('request.jwt.claims', '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated"}', true);
+select is_empty($$select id from public.project_installments$$, 'projets clients : un chef de projet ne voit pas l''échéancier');
+select lives_ok(
+  $$insert into public.project_phases (project_id, name, position) values ('a0000000-0000-0000-0000-000000000001', 'Recette', 2)$$,
+  'projets clients : un chef de projet ajoute une phase à son projet'
+);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+select throws_ok(
+  $$insert into public.project_payments (project_id, installment_id, amount_cents, paid_on)
+    values ('a0000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000001', 100, current_date)$$,
+  'P0001', null, 'projets clients : un paiement ne règle qu''une échéance de son projet'
+);
+select throws_ok(
+  $$update public.tasks set phase_id = 'b0000000-0000-0000-0000-000000000001' where title = 'Atelier de cadrage'$$,
+  'P0001', null, 'projets clients : la phase d''une tâche appartient à son projet'
+);
+create temp table imported_for_test on commit drop as
+  select public.apply_project_plan(null, '{"client": "julie bernard (démo)", "title": "Import test", "kind": "saas",
+    "phases": [{"name": "Cadrage", "tasks": [{"title": "Valider le périmètre", "detail": "Atelier.", "hours": 2.5, "done": true},
+                                             {"title": "Rédiger le devis", "hours": 1}]},
+               {"name": "Développement", "tasks": [{"title": "Créer la base", "hours": 4}]}]}') as id;
+select is(
+  (select count(*)::int from public.tasks where project_id = (select id from imported_for_test)), 3,
+  'import : crée le projet avec ses phases et ses tâches'
+);
+select is(
+  (select client_id from public.projects where id = (select id from imported_for_test)), 'c0000000-0000-0000-0000-000000000001'::uuid,
+  'import : retrouve le client existant par son nom, sans tenir compte de la casse'
+);
+select is(
+  (select count(*)::int from public.project_billing where project_id = (select id from imported_for_test)), 1,
+  'projets clients : la ligne de facturation est créée avec le projet'
+);
+select is((select estimated_minutes from public.tasks where title = 'Valider le périmètre'), 150, 'import : heures estimées converties en minutes');
+select is((select status::text from public.tasks where title = 'Valider le périmètre'), 'done', 'import : une tâche marquée faite est terminée');
+select public.apply_project_plan((select id from imported_for_test), '{"phases": [{"name": "Unique", "tasks": [{"title": "Tout refaire", "hours": 3}]}]}');
+select is(
+  (select array_agg(title) from public.tasks where project_id = (select id from imported_for_test)), array['Tout refaire'],
+  'redécoupage : remplace toutes les tâches du projet'
 );
 
 -- Synchronisation entre navigateurs : la version avance à chaque modification.

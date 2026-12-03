@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test"
-import { goTo, login, logout, OWNER, PROJECT_LEAD, searchProject } from "./helpers"
+import { goTo, login, logout, openProject, OWNER, PROJECT_LEAD } from "./helpers"
 
 test("collaborateurs : affectation multiple, temps estimé, rôles et rapports selon les droits", async ({ page }) => {
   test.setTimeout(120_000)
   await login(page, OWNER)
-  await goTo(page, "Projets")
-  await searchProject(page, "Site e-commerce (démo)")
-  await page.getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
+  await openProject(page, "Site e-commerce (démo)", "Suivi")
   await page.getByRole("button", { name: "Intégration du paiement", exact: true }).click()
 
   // Plusieurs collaborateurs sur la même tâche, chacun avec son temps estimé.
