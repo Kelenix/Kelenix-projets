@@ -112,7 +112,7 @@ export function TaskTime({ task, profiles, className }: { task: Task; profiles: 
                   {row.pauseMs > 0 && ` · ${formatDuration(row.pauseMs)} de pause au total`}
                   {row.running ? " (en cours)" : ""}
                   {reason && ` · en pause (${reason.label.toLowerCase()})`}
-                  {long && reason && ` — plus de ${reason.maxMinutes} min, pause anormalement longue`}
+                  {long && reason && `, plus de ${reason.maxMinutes} min, pause anormalement longue`}
                 </TooltipContent>
               </Tooltip>
             </li>

@@ -153,7 +153,7 @@ function TimeByTask({ tasks, onOpen, now }: { tasks: Task[]; onOpen: (taskId: st
               </th>
               <td className="px-3 py-2 text-right tabular-nums">{r.people}</td>
               <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatDuration(r.work)}</td>
-              <td className="px-3 py-2 text-right tabular-nums text-[oklch(0.5_0.14_55)]">{r.pause > 0 ? formatDuration(r.pause) : "—"}</td>
+              <td className="px-3 py-2 text-right tabular-nums text-[oklch(0.5_0.14_55)]">{r.pause > 0 ? formatDuration(r.pause) : "0 min"}</td>
             </tr>
           ))}
         </tbody>
@@ -297,7 +297,7 @@ function SessionHistory({
                         <li key={c.id}>
                           Modifiée le {new Date(c.changed_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} par{" "}
                           {(c.changed_by && names.get(c.changed_by)) ?? "un ancien membre"} : {hm(c.old_started_at)}–{hm(c.old_ended_at)} →{" "}
-                          {hm(c.new_started_at)}–{hm(c.new_ended_at)} — « {c.reason} »
+                          {hm(c.new_started_at)}–{hm(c.new_ended_at)}, motif « {c.reason} »
                         </li>
                       ))}
                     </ul>
@@ -463,7 +463,7 @@ function EditSessionDialog({ session, onClose }: { session: Session; onClose: ()
         <DialogHeader>
           <DialogTitle>Modifier la session</DialogTitle>
           <DialogDescription>
-            {session.task.title} — l&apos;ancienne plage et votre justification restent visibles dans l&apos;historique.
+            {session.task.title} : l&apos;ancienne plage et votre justification restent visibles dans l&apos;historique.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-4">

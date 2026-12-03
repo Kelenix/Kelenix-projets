@@ -18,9 +18,9 @@ test("rapports : types, filtres et exports Excel, CSV, PDF selon les droits", as
   await filters.getByLabel("Période").selectOption({ label: "Cette année" })
 
   // Heures travaillées : quotidien, hebdomadaire, mensuel
-  await expect(page.getByRole("table", { name: "Heures travaillées — quotidien" })).toBeVisible()
+  await expect(page.getByRole("table", { name: "Heures travaillées (quotidien)" })).toBeVisible()
   await filters.getByLabel("Découpage").selectOption({ label: "Mensuel" })
-  await expect(page.getByRole("table", { name: "Heures travaillées — mensuel" })).toContainText("Total")
+  await expect(page.getByRole("table", { name: "Heures travaillées (mensuel)" })).toContainText("Total")
 
   // Par projet, par tâche, par collaborateur, pauses, estimé / réel
   await filters.getByLabel("Rapport").selectOption({ label: "Temps par projet" })

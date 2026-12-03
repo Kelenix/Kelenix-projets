@@ -155,8 +155,8 @@ function Indicators({ rows }: { rows: ProjectRow[] }) {
     if (isReceivable(r.project.status)) due[currency] = (due[currency] ?? 0) + r.money.remaining
   }
   const alerts = [
-    ...watch.late.map((p) => ({ id: p.id, text: `${p.name} — en retard de ${daysLate(p)} j` })),
-    ...watch.dueSoon.map((i) => ({ id: i.project_id, text: `${names.get(i.project_id)} — ${i.label}, ${formatDate(i.due_date)}` })),
+    ...watch.late.map((p) => ({ id: p.id, text: `${p.name} : en retard de ${daysLate(p)} j` })),
+    ...watch.dueSoon.map((i) => ({ id: i.project_id, text: `${names.get(i.project_id)} : ${i.label}, ${formatDate(i.due_date)}` })),
   ]
 
   return (

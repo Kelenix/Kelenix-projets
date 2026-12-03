@@ -3,7 +3,7 @@ import { Logo } from "@/components/logo"
 import { BRAND, BRAND_FULL_NAME } from "@/lib/brand"
 import { LoginForm } from "./login-form"
 
-export const metadata: Metadata = { title: `Connexion — ${BRAND_FULL_NAME}` }
+export const metadata: Metadata = { title: `Connexion · ${BRAND_FULL_NAME}` }
 
 export default function LoginPage() {
   return (

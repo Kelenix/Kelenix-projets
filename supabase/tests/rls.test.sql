@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(99);
+select plan(106);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -440,10 +440,56 @@ select is(
 );
 select is((select estimated_minutes from public.tasks where title = 'Valider le périmètre'), 150, 'import : heures estimées converties en minutes');
 select is((select status::text from public.tasks where title = 'Valider le périmètre'), 'done', 'import : une tâche marquée faite est terminée');
+select is(
+  (select count(*)::int from public.task_assignees a join public.tasks t on t.id = a.task_id
+    where t.project_id = (select id from imported_for_test) and a.user_id = '11111111-1111-1111-1111-111111111111'), 3,
+  'import : les tâches sont affectées à l''auteur de l''import (« Mes tâches »)'
+);
+create temp table detailed_for_test on commit drop as
+  select public.apply_project_plan(null, '{"client": "Le Jardin du Wouri SARL", "client_email": "clarisse@jardin-du-wouri.test",
+    "client_phone": "+237 690 00 00 00", "title": "Site du restaurant", "kind": "site", "start_date": "2026-11-12",
+    "due_date": "2027-02-15", "currency": "XAF", "budget": 2400000,
+    "installments": [{"label": "Acompte (30 %)", "amount": 720000, "due_date": "2026-11-15"},
+                     {"label": "Date impossible", "amount": 10, "due_date": "2026-02-30"},
+                     {"label": "Livraison (30 %)", "amount": 720000, "due_date": "2027-02-15"}],
+    "payments": [{"amount": 720000, "paid_on": "2026-11-18", "method": "mobile_money", "installment": 0, "note": "MP261118"}],
+    "notes": "Moyens acceptés : Mobile Money, virement, espèces.", "phases": []}') as id;
+select is(
+  (select notes from public.project_billing where project_id = (select id from detailed_for_test)),
+  'Moyens acceptés : Mobile Money, virement, espèces.',
+  'import : les conditions sans autre place vont dans les notes internes'
+);
+select is(
+  (select row(c.name, c.email, c.phone)::text from public.clients c join public.projects p on p.client_id = c.id
+    where p.id = (select id from detailed_for_test)),
+  row('Le Jardin du Wouri SARL', 'clarisse@jardin-du-wouri.test', '+237 690 00 00 00')::text,
+  'import : le client est créé avec son e-mail et son téléphone'
+);
+select is(
+  (select row(p.start_date, p.due_date, b.currency, b.budget_cents)::text from public.projects p
+    join public.project_billing b on b.project_id = p.id where p.id = (select id from detailed_for_test)),
+  row('2026-11-12'::date, '2027-02-15'::date, 'XAF', 240000000::bigint)::text,
+  'import : dates, devise et budget repris du document'
+);
+select is(
+  (select array_agg(label order by position) from public.project_installments where project_id = (select id from detailed_for_test)),
+  array['Acompte (30 %)', 'Livraison (30 %)'],
+  'import : échéancier repris, une échéance à la date impossible est ignorée'
+);
+select is(
+  (select i.label from public.project_payments pay join public.project_installments i on i.id = pay.installment_id
+    where pay.project_id = (select id from detailed_for_test) and pay.amount_cents = 72000000 and pay.note = 'MP261118'),
+  'Acompte (30 %)',
+  'import : le paiement reçu règle la bonne échéance'
+);
 select public.apply_project_plan((select id from imported_for_test), '{"phases": [{"name": "Unique", "tasks": [{"title": "Tout refaire", "hours": 3}]}]}');
 select is(
   (select array_agg(title) from public.tasks where project_id = (select id from imported_for_test)), array['Tout refaire'],
   'redécoupage : remplace toutes les tâches du projet'
+);
+select is(
+  (select assignee_id from public.tasks where title = 'Tout refaire'), '11111111-1111-1111-1111-111111111111'::uuid,
+  'redécoupage : les nouvelles tâches sont affectées à son auteur'
 );
 
 -- Synchronisation entre navigateurs : la version avance à chaque modification.

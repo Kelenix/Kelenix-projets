@@ -19,10 +19,10 @@ function raw(c: Column, value: Row[string]) {
 
 /** Valeur lisible (affichage et PDF). */
 export function display(c: Column, value: Row[string]) {
-  if (value === null || value === undefined || value === "") return "—"
+  if (value === null || value === undefined || value === "") return ""
   if (c.kind === "duration") {
     const ms = Number(value)
-    if (Math.abs(ms) < 60_000) return c.signed ? "0" : ms === 0 ? "—" : formatDuration(ms)
+    if (Math.abs(ms) < 60_000) return c.signed ? "0" : ms === 0 ? "0 min" : formatDuration(ms)
     // Signes ASCII : le « − » typographique n'existe pas dans la police standard des PDF.
     return (ms < 0 ? "-" : c.signed ? "+" : "") + formatDuration(Math.abs(ms))
   }

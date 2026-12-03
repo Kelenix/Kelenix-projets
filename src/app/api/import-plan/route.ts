@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod"
 import { docxToText } from "@/lib/docx"
-import { planSchema } from "@/lib/schemas"
+import { type Plan, planSchema } from "@/lib/schemas"
 import { getViewer } from "@/lib/supabase/server"
 
 // Découpage d'un projet par l'IA (Claude) : cahier des charges importé ou description à redécouper.
@@ -16,11 +16,27 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as co
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 // Consigne du cahier des charges du module, complétée par le contexte de l'agence.
-const INSTRUCTIONS = `Tu es chef de projet technique. Découpe le projet en 4 à 7 phases, dans l'ordre réel de réalisation : cadrage et validation avec le client, conception (maquettes), développement, tests, sécurité, mise en ligne, formation du client et livraison. Mets 3 à 8 tâches par phase. Chaque tâche a un titre court qui commence par un verbe, un détail d'une phrase et une estimation en heures. Ne devine jamais : une tâche n'est marquée faite que si le document le dit clairement. Réponds uniquement en JSON.
+const INSTRUCTIONS = `Tu es chef de projet technique. Découpe le projet en 4 à 7 phases, dans l'ordre réel de réalisation : cadrage et validation avec le client, conception (maquettes), développement, tests, sécurité, mise en ligne, formation du client et livraison. Mets 3 à 8 tâches par phase. Chaque tâche a un titre court qui commence par un verbe, un détail d'une phrase et une estimation en heures. Ne devine jamais : une tâche n'est marquée faite que si le document le dit clairement. Relève aussi ce que le document donne sur le client (raison sociale, e-mail, téléphone), les dates de démarrage et de livraison, la devise, le budget, l'échéancier, les paiements déjà reçus et, en notes, les conditions utiles qui n'ont pas d'autre place ; laisse vide ce qui n'y figure pas. Réponds uniquement en JSON.
 
-Tu travailles pour Kelenix Tech, agence qui réalise des sites web, des applications mobiles, des SaaS, des automatisations IA et des formations. Rédige en français. Type du projet : site (site web), app (application mobile), saas, automation (automatisation IA), training (formation) ou other.`
+Tu travailles pour Kelenix Tech, agence qui réalise des sites web, des applications mobiles, des SaaS, des automatisations IA et des formations. Rédige en français, sans tiret cadratin ni demi-cadratin : sépare avec une virgule, deux-points ou des parenthèses. Type du projet : site (site web), app (application mobile), saas, automation (automatisation IA), training (formation) ou other.`
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status })
+
+/** Filet de sécurité si l'IA écrit quand même un tiret cadratin : « A — B » devient « A, B ». */
+const noDash = (text: string) => text.replace(/\s*[—–]\s*/g, ", ")
+function withoutDashes(plan: Plan): Plan {
+  return {
+    ...plan,
+    title: noDash(plan.title),
+    description: noDash(plan.description),
+    notes: noDash(plan.notes),
+    installments: plan.installments.map((i) => ({ ...i, label: noDash(i.label) })),
+    phases: plan.phases.map((phase) => ({
+      name: noDash(phase.name),
+      tasks: phase.tasks.map((task) => ({ ...task, title: noDash(task.title), detail: noDash(task.detail) })),
+    })),
+  }
+}
 
 export async function POST(request: Request) {
   const viewer = await getViewer()
@@ -93,7 +109,7 @@ export async function POST(request: Request) {
       .finalMessage()
     if (message.stop_reason === "refusal") return fail("L'IA a refusé d'analyser ce document.", 422)
     if (!message.parsed_output) return fail("L'IA n'a pas renvoyé de découpage exploitable. Réessayez.", 502)
-    return Response.json({ plan: { ...message.parsed_output, source_file: file instanceof File ? file.name.slice(0, 255) : undefined } })
+    return Response.json({ plan: { ...withoutDashes(message.parsed_output), source_file: file instanceof File ? file.name.slice(0, 255) : undefined } })
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) return fail("Le service d'IA est saturé : réessayez dans une minute.", 429)
     if (error instanceof Anthropic.AuthenticationError) return fail("Clé d'API Anthropic refusée : vérifiez ANTHROPIC_API_KEY.", 502)
