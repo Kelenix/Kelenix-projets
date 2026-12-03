@@ -16,8 +16,8 @@ export type ProjectKind = Enums<"project_kind">
 // ─── Devises ────────────────────────────────────────────────────────────────
 export type Currency = "XAF" | "XOF" | "EUR" | "USD" | "GNF"
 export const CURRENCIES: Record<Currency, { label: string; decimals: 0 | 2 }> = {
-  XAF: { label: "FCFA — CEMAC (XAF)", decimals: 0 },
-  XOF: { label: "FCFA — UEMOA (XOF)", decimals: 0 },
+  XAF: { label: "FCFA CEMAC (XAF)", decimals: 0 },
+  XOF: { label: "FCFA UEMOA (XOF)", decimals: 0 },
   EUR: { label: "Euro (EUR)", decimals: 2 },
   USD: { label: "Dollar américain (USD)", decimals: 2 },
   GNF: { label: "Franc guinéen (GNF)", decimals: 0 },
@@ -273,7 +273,7 @@ export function clientRecap(input: {
   if (input.installments.length) {
     lines.push("", "Échéancier :")
     for (const i of input.installments)
-      lines.push(`• ${i.label} : ${money(i.amount_cents)} — ${formatDate(i.due_date)} — ${i.paid ? "réglé" : "à régler"}`)
+      lines.push(`• ${i.label} : ${money(i.amount_cents)}, échéance le ${formatDate(i.due_date)}, ${i.paid ? "réglé" : "à régler"}`)
   }
   if (input.dueDate) lines.push("", `Livraison prévue le ${formatDate(input.dueDate)}.`)
   lines.push("", "Merci pour votre confiance,", input.signature)

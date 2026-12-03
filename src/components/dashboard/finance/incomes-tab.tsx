@@ -24,7 +24,7 @@ export function IncomesTab() {
   async function onDelete(income: Income) {
     const ok = await confirm({
       title: "Supprimer ce revenu ?",
-      description: `${income.source} — ${money(income.amount_cents)} du ${formatDate(income.received_on)}. La répartition du mois sera recalculée.`,
+      description: `${income.source} : ${money(income.amount_cents)} du ${formatDate(income.received_on)}. La répartition du mois sera recalculée.`,
       confirmLabel: "Supprimer",
       destructive: true,
     })
@@ -34,7 +34,7 @@ export function IncomesTab() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard label={`Revenus reçus — ${monthLabel(month)}`} value={money(summary.income)}>
+        <StatCard label={`Revenus reçus (${monthLabel(month)})`} value={money(summary.income)}>
           <Delta current={summary.income} previous={previous.income} format={(d) => money(d, true)} />
         </StatCard>
         <StatCard label="Revenus prévus, non encore reçus" value={money(summary.expectedIncome)} />
@@ -153,7 +153,7 @@ function ForecastPanel() {
                 name="amount"
                 aria-label={`Revenu prévisionnel de ${monthLabel(r.month)}`}
                 inputMode="decimal"
-                placeholder="—"
+                placeholder="Montant"
                 defaultValue={moneyInput(entered?.amount_cents)}
                 className="h-8 w-28"
                 onBlur={(e) => e.currentTarget.form?.requestSubmit()}

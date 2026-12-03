@@ -1479,6 +1479,7 @@ export type Database = {
         Returns: string
       }
       pause_timer: { Args: { p_reason?: string }; Returns: undefined }
+      plan_date: { Args: { p_value: string }; Returns: string }
       resume_timer: { Args: Record<PropertyKey, never>; Returns: undefined }
       set_pause_reason: { Args: { p_id: string; p_reason: string }; Returns: undefined }
       set_time_entry_billable: { Args: { p_billable: boolean; p_id: string }; Returns: undefined }

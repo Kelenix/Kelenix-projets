@@ -112,7 +112,7 @@ export function ProjectSheet({ row, phases }: { row: ProjectRow; phases: Phase[]
       installments,
       payments: row.payments,
       dueDate: project.due_date,
-      signature: `${firstName(viewer.full_name)} — Kelenix Tech`,
+      signature: `${firstName(viewer.full_name)}, Kelenix Tech`,
     })
     try {
       await navigator.clipboard.writeText(text)
@@ -181,11 +181,11 @@ export function ProjectSheet({ row, phases }: { row: ProjectRow; phases: Phase[]
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <span>
           <span className="text-muted-foreground">Début : </span>
-          {formatDate(project.start_date) ?? "—"}
+          {formatDate(project.start_date) ?? "à définir"}
         </span>
         <span>
           <span className="text-muted-foreground">Livraison : </span>
-          {formatDate(project.due_date) ?? "—"}
+          {formatDate(project.due_date) ?? "à définir"}
         </span>
         {row.late > 0 && <span className="font-medium text-destructive">en retard de {row.late} j</span>}
         <span className="text-muted-foreground">Modifié le {formatDate(project.updated_at)}</span>

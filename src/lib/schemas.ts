@@ -102,10 +102,43 @@ export const paymentSchema = (currency: string) =>
 
 /** Découpage d'un projet par l'IA : sortie structurée imposée au modèle, puis revalidée. */
 export const planSchema = z.object({
-  client: z.string().describe("Nom du client trouvé dans le document ; chaîne vide s'il n'y figure pas."),
+  client: z
+    .string()
+    .describe("Client : raison sociale de l'entreprise si elle figure, sinon nom de la personne ; chaîne vide s'il n'y figure pas."),
+  client_email: z.string().describe("E-mail du client tel qu'écrit dans le document ; chaîne vide sinon."),
+  client_phone: z.string().describe("Téléphone du client tel qu'écrit dans le document ; chaîne vide sinon."),
   title: z.string().describe("Titre court du projet."),
   kind: z.enum(["site", "app", "saas", "automation", "training", "other"]),
   description: z.string().describe("Résumé du projet en 2 à 4 phrases."),
+  start_date: z.string().describe("Date de démarrage au format AAAA-MM-JJ ; chaîne vide si absente."),
+  due_date: z.string().describe("Date de livraison prévue au format AAAA-MM-JJ ; chaîne vide si absente."),
+  currency: z.enum(["XAF", "XOF", "EUR", "USD", "GNF", ""]).describe("Devise du budget (FCFA d'Afrique centrale = XAF) ; vide si inconnue."),
+  budget: z.number().describe("Montant total du projet dans sa devise ; 0 s'il n'est pas indiqué."),
+  installments: z
+    .array(
+      z.object({
+        label: z.string().describe("Nom court de l'échéance, avec son pourcentage s'il est donné."),
+        amount: z.number().describe("Montant dans la devise du projet."),
+        due_date: z.string().describe("Date prévue au format AAAA-MM-JJ."),
+      })
+    )
+    .describe("Échéancier de paiement du client, dans l'ordre ; vide s'il n'y en a pas."),
+  payments: z
+    .array(
+      z.object({
+        amount: z.number().describe("Montant reçu dans la devise du projet."),
+        paid_on: z.string().describe("Date du paiement au format AAAA-MM-JJ."),
+        method: z.enum(["mobile_money", "transfer", "cash", "card", "paypal", "other"]),
+        installment: z.number().int().describe("Position (à partir de 0) de l'échéance réglée dans « installments » ; -1 si aucune."),
+        note: z.string().describe("Référence du paiement si elle est donnée ; chaîne vide sinon."),
+      })
+    )
+    .describe("Paiements que le document dit clairement reçus, avec montant et date ; vide sinon. Ne devine jamais."),
+  notes: z
+    .string()
+    .describe(
+      "Notes internes : conditions utiles sans autre place (moyens de paiement acceptés, garantie, maintenance, contact principal, risques), en lignes courtes ; chaîne vide s'il n'y a rien."
+    ),
   phases: z.array(
     z.object({
       name: z.string(),

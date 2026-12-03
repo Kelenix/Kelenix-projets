@@ -66,7 +66,7 @@ export function Timesheet({
   const longPauses = rows.reduce((s, r) => s + r.longPauses, 0)
   const countCell = (count: number, long: number) => (
     <span className="inline-flex items-center justify-end gap-1">
-      {count === 0 ? <span className="text-muted-foreground/60">—</span> : count}
+      {count === 0 ? <span className="text-muted-foreground/60">0</span> : count}
       {long > 0 && (
         <span className="inline-flex items-center gap-0.5 text-xs font-medium text-destructive" title="Pauses anormalement longues">
           <TriangleAlert className="size-3" aria-hidden />
@@ -75,7 +75,7 @@ export function Timesheet({
       )}
     </span>
   )
-  const cell = (ms: number) => (ms === 0 ? <span className="text-muted-foreground/60">—</span> : formatDuration(ms))
+  const cell = (ms: number) => (ms === 0 ? <span className="text-muted-foreground/60">0</span> : formatDuration(ms))
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -139,7 +139,7 @@ export function Timesheet({
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className={cn("w-full text-sm whitespace-nowrap", buckets.length > 3 && "min-w-[720px]")}>
             <caption className="sr-only">
-              {show === "work" ? "Temps de travail" : "Temps de pause"} par personne — {title}
+              {show === "work" ? "Temps de travail" : "Temps de pause"} par personne ({title})
             </caption>
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">

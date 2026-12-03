@@ -154,7 +154,7 @@ function hoursReport(input: Input): Report {
   ]
   const total: Row = { period: "Total" }
   for (const c of columns.slice(1)) total[c.key] = sum(rows, c.key)
-  return { title: `${REPORTS.hours} — ${GRANULARITIES[granularity].toLowerCase()}`, columns, rows, total }
+  return { title: `${REPORTS.hours} (${GRANULARITIES[granularity].toLowerCase()})`, columns, rows, total }
 }
 
 function sessionsInPeriod(entries: TimeEntry[], userId: string, filters: ReportFilters, now: number) {
@@ -174,8 +174,8 @@ function projectsReport(input: Input): Report {
     if (s.length === 0) continue
     const allWork = totals(tasks.flatMap((t) => t.time_entries), now).work
     rows.push({
-      name: project?.name ?? "—",
-      status: project ? PROJECT_STATUS_LABELS[project.status] : "—",
+      name: project?.name ?? "Projet supprimé",
+      status: project ? PROJECT_STATUS_LABELS[project.status] : "",
       people: new Set(s.map((x) => x.entry.user_id)).size,
       work: s.filter((x) => isWork(x.entry)).reduce((a, x) => a + x.ms, 0),
       pause: s.filter((x) => !isWork(x.entry)).reduce((a, x) => a + x.ms, 0),
@@ -212,7 +212,7 @@ function tasksReport(input: Input): Report {
     if (s.length === 0) continue
     rows.push({
       name: task.title,
-      project: names.get(task.project_id) ?? "—",
+      project: names.get(task.project_id) ?? "Projet supprimé",
       status: TASK_STATUS_LABELS[task.status],
       people: new Set(s.map((x) => x.entry.user_id)).size,
       work: s.filter((x) => isWork(x.entry)).reduce((a, x) => a + x.ms, 0),
@@ -327,7 +327,7 @@ function estimatesReport(input: Input): Report {
       const actual = totals(task.time_entries.filter((e) => e.user_id === a.user_id), now).work
       rows.push({
         name: task.title,
-        project: projectNames.get(task.project_id) ?? "—",
+        project: projectNames.get(task.project_id) ?? "Projet supprimé",
         person: names.get(a.user_id) ?? "Ancien membre",
         status: TASK_STATUS_LABELS[task.status],
         estimate,
@@ -375,8 +375,8 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 }
 
 const hm = (v: unknown) =>
-  typeof v === "string" ? new Date(v).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"
-const range = (v: Record<string, unknown> | null) => (v ? `${hm(v.started_at)} → ${v.ended_at ? hm(v.ended_at) : "en cours"}` : "—")
+  typeof v === "string" ? new Date(v).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""
+const range = (v: Record<string, unknown> | null) => (v ? `${hm(v.started_at)} → ${v.ended_at ? hm(v.ended_at) : "en cours"}` : "")
 
 /** 83 : journal d'audit des modifications des heures, filtré par période, personne, projet, tâche. */
 function auditReport(input: Input): Report {
@@ -393,10 +393,10 @@ function auditReport(input: Input): Report {
       return {
         date: hm(a.created_at),
         action: AUDIT_ACTIONS[a.action] ?? a.action,
-        person: (a.entry_user_id && names.get(a.entry_user_id)) || "—",
+        person: (a.entry_user_id && names.get(a.entry_user_id)) || "Ancien membre",
         actor: (a.actor_id && names.get(a.actor_id)) || "Système",
         task: task.title,
-        project: projectNames.get(task.project_id) ?? "—",
+        project: projectNames.get(task.project_id) ?? "Projet supprimé",
         before: range(a.old_value),
         after: range(a.new_value),
       }
