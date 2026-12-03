@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { CURRENCIES, parseAmount, parseContact } from "@/lib/client-projects"
 
 const optionalText = (max: number) =>
   z
@@ -25,29 +26,101 @@ export const clientSchema = z.object({
     .trim()
     .refine((v) => v === "" || z.email().safeParse(v).success, "Adresse e-mail invalide.")
     .transform((v) => v || null),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\+?[0-9 ().-]{6,30}$/.test(v), "Numéro de téléphone invalide.")
+    .transform((v) => v || null),
   notes: optionalText(5000),
 })
 
-export const projectSchema = z.object({
-  name: z.string().trim().min(1, "Le nom est obligatoire.").max(120, "120 caractères maximum."),
-  description: optionalText(5000),
-  client_id: z.string().transform((v) => v || null),
-  due_date: optionalDate,
-  status: z.enum(["planned", "in_progress", "paused", "done"]),
-  /** Budget en heures (« 40 », « 12,5 ») converti en minutes ; vide = sans budget. */
-  budget_minutes: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^\d+([.,]\d+)?$/.test(v), "Indiquez un nombre d'heures (ex. 40 ou 12,5).")
-    .transform((v) => (v ? Math.round(Number(v.replace(",", ".")) * 60) : null))
-    .refine((m) => m === null || (m >= 1 && m <= 6_000_000), "Budget entre 1 minute et 100 000 heures."),
-  /** Case à cocher : présente (« on ») si les nouvelles heures du projet sont facturables. */
-  billable_default: z
-    .string()
-    .optional()
-    .transform((v) => v === "on"),
-  member_ids: z.array(z.string()),
+export const projectSchema = z
+  .object({
+    name: z.string().trim().min(1, "Le titre est obligatoire.").max(120, "120 caractères maximum."),
+    description: optionalText(5000),
+    kind: z.enum(["site", "app", "saas", "automation", "training", "other"]),
+    start_date: optionalDate,
+    due_date: optionalDate,
+    status: z.enum(["planned", "in_progress", "paused", "done", "closed"]),
+    /** Budget en heures (« 40 », « 12,5 ») converti en minutes ; vide = sans budget. */
+    budget_minutes: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^\d+([.,]\d+)?$/.test(v), "Indiquez un nombre d'heures (ex. 40 ou 12,5).")
+      .transform((v) => (v ? Math.round(Number(v.replace(",", ".")) * 60) : null))
+      .refine((m) => m === null || (m >= 1 && m <= 6_000_000), "Budget entre 1 minute et 100 000 heures."),
+    /** Case à cocher : présente (« on ») si les nouvelles heures du projet sont facturables. */
+    billable_default: z
+      .string()
+      .optional()
+      .transform((v) => v === "on"),
+    member_ids: z.array(z.string()),
+  })
+  .refine((p) => !p.start_date || !p.due_date || p.start_date <= p.due_date, {
+    message: "La livraison doit suivre le début.",
+    path: ["due_date"],
+  })
+
+/** Client, contact, devise et budget d'un projet (administrateurs). */
+export const projectBillingSchema = z
+  .object({
+    client_name: optionalText(120),
+    contact: z.string(),
+    currency: z.enum(["XAF", "XOF", "EUR", "USD", "GNF"]),
+    budget: z.string(),
+  })
+  .transform((v, ctx) => {
+    const contact = parseContact(v.contact)
+    const budget = v.budget.trim() ? parseAmount(v.budget, v.currency) : 0
+    if (!contact) ctx.addIssue({ code: "custom", message: "Saisissez un téléphone ou un e-mail valide.", path: ["contact"] })
+    if (contact && !v.client_name && v.contact.trim())
+      ctx.addIssue({ code: "custom", message: "Indiquez le client de ce contact.", path: ["client_name"] })
+    if (budget === null)
+      ctx.addIssue({
+        code: "custom",
+        message: CURRENCIES[v.currency].decimals ? "Montant invalide (ex. 1600 ou 1600,50)." : "Montant entier attendu (ex. 250000).",
+        path: ["budget"],
+      })
+    if (!contact || budget === null) return z.NEVER
+    return { client_name: v.client_name, contact, currency: v.currency, budget_cents: budget }
+  })
+
+/** Paiement reçu d'un client, dans la devise du projet. */
+export const paymentSchema = (currency: string) =>
+  z.object({
+    amount: z.string().transform((v, ctx) => {
+      const cents = parseAmount(v, currency)
+      if (cents) return cents
+      ctx.addIssue({ code: "custom", message: "Indiquez un montant supérieur à zéro." })
+      return z.NEVER
+    }),
+    paid_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date."),
+    method: z.enum(["mobile_money", "transfer", "cash", "card", "paypal", "other"]),
+    installment_id: z.string().transform((v) => v || null),
+    note: optionalText(500),
+  })
+
+/** Découpage d'un projet par l'IA : sortie structurée imposée au modèle, puis revalidée. */
+export const planSchema = z.object({
+  client: z.string().describe("Nom du client trouvé dans le document ; chaîne vide s'il n'y figure pas."),
+  title: z.string().describe("Titre court du projet."),
+  kind: z.enum(["site", "app", "saas", "automation", "training", "other"]),
+  description: z.string().describe("Résumé du projet en 2 à 4 phrases."),
+  phases: z.array(
+    z.object({
+      name: z.string(),
+      tasks: z.array(
+        z.object({
+          title: z.string().describe("Titre court qui commence par un verbe."),
+          detail: z.string().describe("Une phrase."),
+          hours: z.number().describe("Estimation en heures."),
+          done: z.boolean().describe("Vrai seulement si le document dit clairement que c'est déjà fait."),
+        })
+      ),
+    })
+  ),
 })
+export type Plan = z.infer<typeof planSchema> & { source_file?: string }
 
 export const milestoneSchema = z.object({
   title: z.string().trim().min(1, "Le titre est obligatoire.").max(200, "200 caractères maximum."),

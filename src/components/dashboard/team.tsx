@@ -99,7 +99,7 @@ function MemberList() {
     <ul className="divide-y rounded-lg border">
       {profiles.map((member) => {
         const self = member.id === viewer.id
-        const managed = projects.filter((p) => !p.archived_at && p.manager_ids.includes(member.id)).length
+        const managed = projects.filter((p) => p.status !== "closed" && p.manager_ids.includes(member.id)).length
         return (
           <li key={member.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <Assignee profile={member} size="md" />
@@ -216,7 +216,7 @@ function AccessMatrix() {
   const { data: projects = [] } = useProjects()
   const setAccess = useSetProjectAccess()
   const collaborators = profiles.filter((p) => p.role === "collaborator")
-  const live = projects.filter((p) => !p.archived_at)
+  const live = projects.filter((p) => p.status !== "closed")
 
   if (collaborators.length === 0)
     return <p className="text-sm text-muted-foreground">Ajoutez un collaborateur pour gérer ses accès. Les administrateurs accèdent à tous les projets.</p>

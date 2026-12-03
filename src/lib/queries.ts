@@ -161,12 +161,36 @@ export function useDeleteClient() {
 }
 
 // ─── Projets ────────────────────────────────────────────────────────────────
+/** Client d'un projet, retrouvé (`id`) ou à créer, et ses coordonnées saisies dans la fiche. */
+export type ProjectClient = { id?: string; name: string; email?: string; phone?: string }
+
 export function useSaveProject() {
   return useAction(
-    async ({ id, values, members }: { id?: string; values: TablesInsert<"projects">; members: Record<string, ProjectRole> }) => {
+    async ({
+      id,
+      values,
+      members,
+      client,
+      billing,
+    }: {
+      id?: string
+      values: TablesInsert<"projects">
+      members: Record<string, ProjectRole>
+      /** Administrateurs : client (null = aucun) et facturation ; absents pour un chef de projet. */
+      client?: ProjectClient | null
+      billing?: TablesUpdate<"project_billing">
+    }) => {
       const supabase = getSupabase()
+      if (client !== undefined) {
+        const contact = { ...(client?.email && { email: client.email }), ...(client?.phone && { phone: client.phone }) }
+        let clientId = client?.id ?? null
+        if (client && !clientId) clientId = unwrap(await supabase.from("clients").insert({ name: client.name, ...contact }).select("id").single()).id
+        else if (clientId && Object.keys(contact).length) unwrap(await supabase.from("clients").update(contact).eq("id", clientId))
+        values = { ...values, client_id: clientId }
+      }
       const table = supabase.from("projects")
       const project = unwrap(await (id ? table.update(values).eq("id", id) : table.insert(values)).select().single())
+      if (billing) unwrap(await supabase.from("project_billing").update(billing).eq("project_id", project.id))
 
       // Accès : ajouts, retraits et changements de rôle par rapport à l'existant.
       const current = unwrap(await supabase.from("project_members").select("user_id, role").eq("project_id", project.id))
@@ -180,7 +204,7 @@ export function useSaveProject() {
         unwrap(await supabase.from("project_members").delete().eq("project_id", project.id).in("user_id", toRemove))
       return project
     },
-    () => [keys.projects, keys.tasks],
+    () => [keys.projects, keys.tasks, keys.clients, ["client-money"]],
     "Projet enregistré."
   )
 }
@@ -543,7 +567,7 @@ export function useLiveSync(intervalMs = 4000) {
   useEffect(() => {
     if (version === undefined) return
     if (last.current !== null && version !== last.current)
-      for (const queryKey of [keys.projects, keys.tasks, keys.clients, keys.profiles, ["task-details"], ["time-changes"], ["milestones"], ["tags"], ["absences"], ["holidays"], ["time-audit"]])
+      for (const queryKey of [keys.projects, keys.tasks, keys.clients, keys.profiles, ["task-details"], ["time-changes"], ["milestones"], ["tags"], ["absences"], ["holidays"], ["time-audit"], ["phases"], ["client-money"]])
         queryClient.invalidateQueries({ queryKey })
     last.current = version
   }, [version, queryClient])

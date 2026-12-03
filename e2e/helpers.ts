@@ -27,6 +27,22 @@ export async function searchProject(page: Page, text: string) {
   await page.getByLabel("Rechercher un projet", { exact: true }).fill(text)
 }
 
+/**
+ * Ouvre la fiche d'un projet (filtre « Tous », puis recherche). L'onglet « Suivi » affiche le tableau
+ * des tâches (Kanban, liste, calendrier), les jalons et le temps passé.
+ */
+export async function openProject(page: Page, name: string, tab?: "Suivi" | "Paiements" | "Notes") {
+  await goTo(page, "Projets clients")
+  const list = page.getByRole("region", { name: "Liste des projets" })
+  await list.getByRole("button", { name: "Tous", exact: true }).click()
+  await searchProject(page, name)
+  await list.getByRole("button", { name: new RegExp(name.replace(/[()]/g, "\\$&")) }).click()
+  const sheet = page.getByRole("region", { name: `Fiche du projet ${name}` })
+  await expect(sheet.getByRole("heading", { level: 2, name })).toBeVisible()
+  if (tab) await sheet.getByRole("tab", { name: tab, exact: true }).click()
+  return sheet
+}
+
 /** Glisser-déposer progressif (dnd-kit a besoin de plusieurs mouvements de pointeur). */
 export async function dragTo(page: Page, source: Locator, target: Locator) {
   await source.scrollIntoViewIfNeeded()

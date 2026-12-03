@@ -45,6 +45,8 @@ Fichiers dans `/opt/kelenix` : `docker-compose.yml`, `Caddyfile`, scripts, migra
 | Secret / variable | `ADMIN_EMAIL` (secret), `ADMIN_NAME` | Compte propriétaire créé au premier déploiement ; pour changer son e-mail ensuite : *Actions → E-mail du propriétaire* |
 | Secret | `POSTGRES_PASSWORD`, `JWT_SECRET`, `ANON_KEY`, `SERVICE_ROLE_KEY`, `ADMIN_PASSWORD` | Générés automatiquement |
 | Secret | `VPS_SSH_KEY` | Clé privée de déploiement (dédiée à GitHub Actions) |
+| Secret (facultatif) | `ANTHROPIC_API_KEY` | Import de cahier des charges par l'IA (ADR-029) ; production uniquement |
+| Variable (facultative) | `STUDIO_URL` | Lien « Studio de contenus » des Projets clients (`https://…`) |
 
 ## Exploitation
 

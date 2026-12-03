@@ -5,7 +5,8 @@ quoi faire ensuite, qui est responsable, ce qui est en retard ou bloqué.
 
 - **Deux pages** : connexion (`/login`) et dashboard (`/`). Tout le reste vit dans le dashboard
   (sections, modales, panneau latéral).
-- **Fonctions** : vue d'ensemble, projets (création, membres, clôture, archivage), tâches
+- **Fonctions** : vue d'ensemble, projets clients (budget et devise, échéancier et paiements,
+  notes, phases, import d'un cahier des charges par l'IA, récapitulatif pour le client), tâches
   (Kanban glisser-déposer, liste, checklist, commentaires, liens, blocage), « Mes tâches »,
   clients, statistiques (graphiques dynamiques, stats par membre), équipe (rôles Propriétaire /
   Collaborateur), recherche globale.
@@ -33,6 +34,8 @@ pnpm db:start
 `db:start` lance Supabase en local (ports `553xx`), applique les migrations et charge les
 données de démonstration. Créez ensuite `.env.local` à partir de `.env.example` avec les
 valeurs affichées par `pnpm supabase status` (`API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY`).
+`ANTHROPIC_API_KEY` (import par l'IA) et `STUDIO_URL` sont facultatives
+([docs/manual-tasks.md](docs/manual-tasks.md)).
 
 ```bash
 pnpm dev

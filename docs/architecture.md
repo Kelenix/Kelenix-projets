@@ -6,10 +6,16 @@
 Navigateur ──► Next.js (proxy.ts : session + redirections)
    │              ├─ /login           page de connexion (Supabase Auth, e-mail + mot de passe)
    │              ├─ /                dashboard (composant client, état de section dans l'URL ?s=&p=&t=)
-   │              └─ actions.ts       Server Actions : créer / retirer un membre (clé service, propriétaire seulement)
+   │              ├─ actions.ts       Server Actions : créer / retirer un membre (clé service, propriétaire seulement)
+   │              └─ /api/import-plan cahier des charges → plan (propriétaire seulement) ──► API Claude (Opus 5.5)
    │
    └──(clé anon + JWT utilisateur)──► Supabase Postgres ── RLS sur toutes les tables
 ```
+
+- **Import par l'IA** (ADR-029) : la route reçoit le fichier (PDF, .docx converti en texte avec
+  ses marques de couleur, texte, photo), appelle Claude avec une sortie structurée validée par
+  Zod (`planSchema`) et renvoie le plan. Le navigateur l'enregistre ensuite en une transaction
+  (`apply_project_plan`, RLS appliquée). La clé `ANTHROPIC_API_KEY` ne quitte jamais le serveur.
 
 - **Lectures et écritures courantes** : depuis le navigateur via le client Supabase, avec la
   session de l'utilisateur. Postgres applique la RLS, les contraintes `check` et des triggers :
@@ -28,6 +34,12 @@ erDiagram
   projects ||--o{ project_members : ""
   clients  |o--o{ projects : ""
   projects ||--o{ tasks : ""
+  projects ||--o{ project_phases : ""
+  project_phases |o--o{ tasks : ""
+  projects ||--o| project_billing : ""
+  projects ||--o{ project_installments : ""
+  projects ||--o{ project_payments : ""
+  project_installments |o--o{ project_payments : ""
   profiles |o--o{ tasks : "responsable"
   tasks ||--o{ task_checklist_items : ""
   tasks ||--o{ task_comments : ""
@@ -38,7 +50,10 @@ erDiagram
 |-------|-------------|
 | `profiles` | 1-1 avec `auth.users` (créé par trigger) ; `role` = `owner` / `collaborator` |
 | `clients` | nom, entreprise, e-mail, notes |
-| `projects` | `status` (Prévu, En cours, En pause, Terminé), `archived_at` (archivage réversible), client facultatif |
+| `projects` | `status` (Devis envoyé, En cours, En pause, Livré, Clos), `kind` (site, application, SaaS…), fichier source de l'import, client facultatif |
+| `project_phases` | phases ordonnées d'un projet ; `tasks.phase_id`, `estimated_minutes` et `position` les relient |
+| `project_billing` | devise (XAF, XOF, EUR, USD, GNF), budget en centimes, notes internes |
+| `project_installments`, `project_payments` | échéancier et paiements reçus (rattachés à une échéance ou « hors tranche ») ; séparés des Finances personnelles |
 | `project_members` | membres autorisés ; le créateur est ajouté automatiquement |
 | `tasks` | statut (À faire, En cours, Reprogrammé, Terminé), priorité, responsable (membre du projet ou « À assigner »), échéance, `is_blocked` + explication obligatoire, `completed_at` (posé par trigger au passage à « Terminé ») |
 | `task_checklist_items`, `task_comments`, `task_links` | sous-éléments d'une tâche (URL http/https uniquement) |
@@ -56,6 +71,8 @@ que la RLS rend visibles : un collaborateur ne voit que les chiffres de ses proj
 | Donnée | Propriétaire | Collaborateur |
 |--------|--------------|---------------|
 | Projets | tout | lecture des projets dont il est membre |
+| Phases | tout | lecture sur ses projets (écriture s'il en est chef) |
+| Budget, échéancier, paiements, notes internes | tout | aucun accès |
 | Membres de projet | gestion | lecture sur ses projets |
 | Tâches + checklist + liens | tout | lecture/écriture sur ses projets |
 | Temps passé | tout lire, supprimer | lire sur ses projets, démarrer / mettre en pause son propre chronomètre |
@@ -71,11 +88,11 @@ propre rôle. Tests : `supabase/tests/rls.test.sql` (`pnpm test:db`).
 
 ```
 src/
-  app/            login/, page.tsx (dashboard), actions.ts, layout.tsx
+  app/            login/, page.tsx (dashboard), actions.ts, api/import-plan/ (import IA), layout.tsx
   components/
-    dashboard/    shell, sections (overview, projects, my-tasks, clients, statistics), charts, dialogs, team, tasks/
+    dashboard/    shell, sections (overview, my-tasks, clients, statistics), client-projects/ (liste, fiche, paiements, import), charts, dialogs, team, tasks/
     ui/           composants shadcn/ui
-  lib/            domain.ts (règles métier), schemas.ts (Zod), queries.ts (données), supabase/
+  lib/            domain.ts (règles métier), client-projects.ts (montants, échéancier, récapitulatif), docx.ts, schemas.ts (Zod), queries.ts et client-project-queries.ts (données), supabase/
   proxy.ts        rafraîchissement de session et redirections
 supabase/         config.toml, migrations/, seed.sql (démo locale), tests/
 e2e/              parcours Playwright

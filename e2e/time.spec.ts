@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { login, OWNER, searchProject } from "./helpers"
+import { login, openProject, OWNER } from "./helpers"
 
 test("temps : heures oubliées, modification justifiée, description, historique et périodes", async ({ page }) => {
   test.setTimeout(120_000)
@@ -12,9 +12,7 @@ test("temps : heures oubliées, modification justifiée, description, historique
   const id = Date.now().toString(36)
 
   await login(page, OWNER)
-  await page.getByRole("navigation", { name: "Navigation principale" }).first().getByRole("button", { name: "Projets", exact: true }).click()
-  await searchProject(page, "Site e-commerce (démo)")
-  await page.getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
+  await openProject(page, "Site e-commerce (démo)", "Suivi")
   await page.getByRole("button", { name: "Rédiger les mentions légales", exact: true }).click()
   const sheet = page.getByRole("dialog")
 

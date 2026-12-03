@@ -1,22 +1,40 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { login, OWNER, searchProject } from "./helpers"
 
-test("mobile : navigation compacte et statut modifiable depuis le détail", async ({ page }) => {
+/** Rien ne doit dépasser la largeur de l'écran (pas de défilement horizontal). */
+async function expectNoOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+}
+
+test("mobile : navigation compacte, fiche projet empilée et statut modifiable depuis le détail", async ({ page }) => {
   await login(page, OWNER)
   const nav = page.getByRole("navigation", { name: "Navigation principale" }).last()
   await expect(nav).toBeVisible()
   await page.screenshot({ path: "test-results/screens/mobile-overview.png", fullPage: true })
 
-  await nav.getByRole("button", { name: "Projets" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Projets", exact: true })).toBeVisible()
+  await nav.getByRole("button", { name: "Projets clients" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Projets clients", exact: true })).toBeVisible()
+  await expectNoOverflow(page)
   await searchProject(page, "Site e-commerce (démo)")
-  await page.getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
-  await page.getByRole("tab", { name: "Liste" }).click()
+  await page.getByRole("region", { name: "Liste des projets" }).getByRole("button", { name: /Site e-commerce \(démo\)/ }).click()
+  const sheet = page.getByRole("region", { name: "Fiche du projet Site e-commerce (démo)" })
+  await expect(sheet.getByRole("heading", { level: 2 })).toBeInViewport()
+  await expectNoOverflow(page)
+  await sheet.getByRole("tab", { name: "Paiements", exact: true }).click()
+  await expectNoOverflow(page)
+  await sheet.getByRole("tab", { name: "Suivi", exact: true }).click()
+  await sheet.getByRole("tab", { name: "Liste" }).click()
+  await expectNoOverflow(page)
   await page.screenshot({ path: "test-results/screens/mobile-project.png", fullPage: true })
 
-  await page.getByRole("button", { name: "Atelier de cadrage" }).or(page.getByRole("button", { name: "Rédiger les mentions légales" })).first().click()
-  const sheet = page.getByRole("dialog")
-  const status = sheet.getByLabel("Statut")
+  await page
+    .getByRole("button", { name: "Atelier de cadrage" })
+    .or(page.getByRole("button", { name: "Rédiger les mentions légales" }))
+    .filter({ visible: true })
+    .first()
+    .click()
+  const detail = page.getByRole("dialog")
+  const status = detail.getByLabel("Statut")
   const original = await status.inputValue()
   const next = original === "in_progress" ? "todo" : "in_progress"
   await status.selectOption(next)
