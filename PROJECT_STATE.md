@@ -7,7 +7,7 @@
 - **Phase courante** : 6, en production (kelenix.tech, déploiement automatique à chaque fusion dans main)
 - **Dernière mise à jour** : 2026-12-03
 - **Santé** : 🟢 OK, en ligne, tous les tests verts
-- **Prochaine action** : fusionner la PR « import complet du cahier des charges » (ADR-031), puis réimporter un cahier pour vérifier en ligne.
+- **Prochaine action** : fusionner la PR « checklist des tâches importées » (ADR-032), puis réimporter un cahier pour vérifier en ligne.
 
 ## Avancement par phase
 
@@ -60,6 +60,7 @@
 
 ## Journal de session
 
+- 2026-12-03 : Checklist des tâches importées (ADR-032). L'IA propose 2 à 5 étapes par tâche, cochées si le document les dit faites ; elles s'affichent sur les cartes et en « Checklist : 1/3 » dans l'onglet Tâches. Lint, types, 101 tests unitaires, 107 tests RLS et 21 tests Playwright (ordinateur et mobile) verts.
 - 2026-12-03 : Import complet du cahier des charges (ADR-031). Les tâches importées ou ajoutées reviennent à leur auteur (« Mes tâches »), bouton « Affecter » sur chaque tâche sans personne ; l'IA reprend le client (raison sociale, e-mail, téléphone), les dates, la devise, le budget, l'échéancier, les paiements reçus et les conditions en notes internes ; plus aucun tiret cadratin dans l'interface ni dans les textes de l'IA. Lint, types, 101 tests unitaires, 106 tests RLS et 21 tests Playwright (ordinateur et mobile) verts sur base locale réinitialisée.
 - 2026-12-03 — « Projets clients » (ADR-029) : budget et devise, échéancier et paiements, notes enregistrées automatiquement, phases et tâches estimées, indicateurs (actifs, encaissé, reste à encaisser, à surveiller), récapitulatif pour le client, import d'un cahier des charges et redécoupage par l'IA (Claude Opus 5.5, route serveur). Liste ou fiche en pleine largeur, sans espace vide ; titre de l'en-tête qui ne disparaît plus. Lint, types, 101 tests unitaires, 99 tests RLS, build et 21 tests Playwright (desktop + mobile) verts sur base locale réinitialisée. En attente : clé `ANTHROPIC_API_KEY` (tâche manuelle) et mise en ligne.
 - 2026-12-02 — Épargne visible (ADR-028, option 1 choisie par l'utilisateur) : « Économisé » par enveloppe et par mois, total et taux, graphique sur 12 mois, colonne dans l'historique ; le budget Stabilité compte dans le fonds d'urgence dès réception du revenu (sans double comptage), le budget Croissance non investi est « à investir ». Lint, types, tests, build et e2e finances verts.
