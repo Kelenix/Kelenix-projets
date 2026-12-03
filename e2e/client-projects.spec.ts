@@ -149,6 +149,10 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
   await goTo(page, "Mes tâches")
   await expect(page.getByRole("button", { name: "Pages et réservation" }).filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByText("Atelier de lancement")).toHaveCount(0)
+  // Tâches regroupées par projet ; le filtre n'en garde qu'un.
+  await expect(page.getByRole("heading", { name: title, level: 4 })).toBeVisible()
+  await page.getByLabel("Filtrer par projet").selectOption({ label: title })
+  await expect(page.locator('[aria-roledescription="tâche déplaçable"]')).toHaveCount(1)
   // La checklist proposée par l'IA est sur la carte, dans l'ordre, l'étape faite cochée.
   const card = page.locator('[aria-roledescription="tâche déplaçable"]', { hasText: "Pages et réservation" }).filter({ hasText: title })
   await card.getByRole("button", { name: /^Checklist 1 sur 3/ }).click()

@@ -14,7 +14,7 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { TASK_STATUS_LABELS, TASK_STATUSES, type Profile, type Task, type TaskStatus } from "@/lib/domain"
 import { useUpdateTask } from "@/lib/queries"
 import { cn } from "@/lib/utils"
@@ -26,6 +26,8 @@ type BoardProps = {
   tasks: Task[]
   profiles: Map<string, Profile>
   projectNames?: Map<string, string>
+  /** Un intertitre avant les tâches de chaque projet, dans chaque colonne (tâches déjà triées par projet). */
+  groupByProject?: boolean
   onOpen: (taskId: string) => void
 }
 
@@ -41,7 +43,7 @@ const columnJump: KeyboardCoordinateGetter = (event, { context: { collisionRect,
   return target ? { x: target.left + (target.width - collisionRect.width) / 2, y: collisionRect.top } : undefined
 }
 
-export function TaskBoard({ tasks, profiles, projectNames, onOpen }: BoardProps) {
+export function TaskBoard({ tasks, profiles, projectNames, groupByProject = false, onOpen }: BoardProps) {
   const updateTask = useUpdateTask()
   const [activeId, setActiveId] = useState<string | null>(null)
   const sensors = useSensors(
@@ -87,15 +89,22 @@ export function TaskBoard({ tasks, profiles, projectNames, onOpen }: BoardProps)
             <Column key={status} status={status} count={columnTasks.length}>
               <ShowMore items={columnTasks} pageSize={25} buttonClassName="bg-card">
                 {(visible) =>
-                  visible.map((task) => (
-                    <DraggableCard key={task.id} id={task.id} title={task.title}>
-                      <TaskCard
-                        task={task}
-                        profiles={profiles}
-                        projectName={projectNames?.get(task.project_id)}
-                        onOpen={() => onOpen(task.id)}
-                      />
-                    </DraggableCard>
+                  visible.map((task, i) => (
+                    <Fragment key={task.id}>
+                      {groupByProject && task.project_id !== visible[i - 1]?.project_id && (
+                        <h4 className={cn("shrink-0 truncate px-1 text-xs font-semibold text-muted-foreground", i > 0 && "pt-2")}>
+                          {projectNames?.get(task.project_id)}
+                        </h4>
+                      )}
+                      <DraggableCard id={task.id} title={task.title}>
+                        <TaskCard
+                          task={task}
+                          profiles={profiles}
+                          projectName={projectNames?.get(task.project_id)}
+                          onOpen={() => onOpen(task.id)}
+                        />
+                      </DraggableCard>
+                    </Fragment>
                   ))
                 }
               </ShowMore>
