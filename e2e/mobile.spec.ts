@@ -1,9 +1,13 @@
 import { expect, test, type Page } from "@playwright/test"
 import { login, OWNER, searchProject } from "./helpers"
 
-/** Rien ne doit dépasser la largeur de l'écran (pas de défilement horizontal). */
+/**
+ * Rien ne doit dépasser la largeur de l'écran. On compare à la largeur émulée : sur mobile, une page
+ * trop large fait dézoomer le navigateur et `innerWidth` grandit avec elle.
+ */
 async function expectNoOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  const width = page.viewportSize()!.width
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 }
 
 test("mobile : navigation compacte, fiche projet empilée et statut modifiable depuis le détail", async ({ page }) => {
@@ -23,6 +27,8 @@ test("mobile : navigation compacte, fiche projet empilée et statut modifiable d
   await sheet.getByRole("tab", { name: "Paiements", exact: true }).click()
   await expectNoOverflow(page)
   await sheet.getByRole("tab", { name: "Suivi", exact: true }).click()
+  await expect(sheet.getByRole("tablist", { name: "Vue du temps passé" })).toBeVisible()
+  await expectNoOverflow(page)
   await sheet.getByRole("tab", { name: "Liste" }).click()
   await expectNoOverflow(page)
   await page.screenshot({ path: "test-results/screens/mobile-project.png", fullPage: true })
