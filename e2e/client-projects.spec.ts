@@ -88,8 +88,23 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
           notes: "",
           source_file: "cahier.docx",
           phases: [
-            { name: "Cadrage", tasks: [{ title: "Atelier de lancement", detail: "", hours: 2, done: true }] },
-            { name: "Réalisation", tasks: [{ title: "Pages et réservation", detail: "Accueil, chambres, contact.", hours: 6.5, done: false }] },
+            { name: "Cadrage", tasks: [{ title: "Atelier de lancement", detail: "", hours: 2, done: true, checklist: [] }] },
+            {
+              name: "Réalisation",
+              tasks: [
+                {
+                  title: "Pages et réservation",
+                  detail: "Accueil, chambres, contact.",
+                  hours: 6.5,
+                  done: false,
+                  checklist: [
+                    { label: "Maquetter l'accueil", done: true },
+                    { label: "Intégrer les chambres", done: false },
+                    { label: "Brancher le formulaire de contact", done: false },
+                  ],
+                },
+              ],
+            },
           ],
         },
       },
@@ -124,6 +139,7 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
   await sheet.getByRole("tab", { name: "Tâches", exact: true }).click()
   await expect(sheet.getByRole("region", { name: "Phase Cadrage" })).toContainText("Atelier de lancement")
   await expect(sheet.getByRole("region", { name: "Phase Réalisation" })).toContainText("Pages et réservation")
+  await expect(sheet.getByRole("region", { name: "Phase Réalisation" })).toContainText("Checklist : 1/3")
 
   // Les tâches importées reviennent à leur auteur ; on peut les désaffecter depuis la liste.
   await sheet.getByRole("button", { name: "Collaborateurs affectés à « Atelier de lancement »" }).click()
@@ -133,6 +149,13 @@ test("projets clients : import d'un cahier des charges (IA simulée)", async ({ 
   await goTo(page, "Mes tâches")
   await expect(page.getByRole("button", { name: "Pages et réservation" }).filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByText("Atelier de lancement")).toHaveCount(0)
+  // La checklist proposée par l'IA est sur la carte, dans l'ordre, l'étape faite cochée.
+  const card = page.locator('[aria-roledescription="tâche déplaçable"]', { hasText: "Pages et réservation" }).filter({ hasText: title })
+  await card.getByRole("button", { name: /^Checklist 1 sur 3/ }).click()
+  await expect(card.getByRole("list", { name: "Checklist de « Pages et réservation »" })).toContainText(
+    /Maquetter l'accueil.*Intégrer les chambres.*Brancher le formulaire de contact/
+  )
+  await expect(card.getByRole("checkbox", { name: "Maquetter l'accueil" })).toBeChecked()
 
   await openProject(page, title)
   await sheet.getByRole("button", { name: "Supprimer", exact: true }).click()

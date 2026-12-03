@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-032 : Checklist de chaque tâche importée
+
+- **Date** : 2026-12-03
+- **Statut** : Accepté (complète ADR-031)
+- **Décideur** : l'utilisateur (« pourquoi il n'y a pas de checklist ? »), mis en œuvre par Claude
+- **Contexte** : L'import créait des tâches sans checklist. Une tâche donnée « en cours (60 %) » par le document n'avait donc aucun moyen de montrer ce qui reste à faire.
+- **Décision** : l'IA propose pour chaque tâche une checklist de 2 à 5 étapes concrètes, cochées seulement si le document les dit faites. `apply_project_plan` (nouvelle migration, l'ancienne étant déjà en production) les enregistre dans `task_checklist_items` (20 au plus, étapes vides ignorées), espacées d'une milliseconde pour garder l'ordre du document, la liste étant triée par date de création. L'onglet Tâches d'un projet affiche « Checklist : 1/3 » sous chaque tâche qui en a une.
+- **Alternatives écartées** : colonne `position` sur la checklist (migration de la table et de toutes ses lectures, pour un tri déjà assuré par la date) ; déduire l'état de la tâche de sa checklist (le document fait foi).
+- **Conséquences** : les projets déjà importés n'ont pas de checklist (document non conservé) ; réimporter pour en profiter.
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-031 : Import complet du cahier des charges, tâches affectées, sans tiret cadratin
 
 - **Date** : 2026-12-03

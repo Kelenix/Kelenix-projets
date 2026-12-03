@@ -230,6 +230,11 @@ function TaskRow({ task, manage, profiles }: { task: Task; manage: boolean; prof
       <div className="min-w-0 flex-1">
         <p className={cn("text-sm break-words", done && "text-muted-foreground line-through")}>{task.title}</p>
         {task.description && <p className="line-clamp-2 text-xs whitespace-pre-line text-muted-foreground">{task.description}</p>}
+        {task.checklist.length > 0 && (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            Checklist : {task.checklist.filter((i) => i.done).length}/{task.checklist.length}
+          </p>
+        )}
       </div>
       {task.estimated_minutes ? <span className="shrink-0 pt-0.5 text-xs text-muted-foreground tabular-nums">{formatHours(task.estimated_minutes / 60)}</span> : null}
       {/* Avatars des affectés, ou « Affecter » tant que personne ne l'est. */}

@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(106);
+select plan(107);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -424,7 +424,9 @@ select throws_ok(
 create temp table imported_for_test on commit drop as
   select public.apply_project_plan(null, '{"client": "julie bernard (démo)", "title": "Import test", "kind": "saas",
     "phases": [{"name": "Cadrage", "tasks": [{"title": "Valider le périmètre", "detail": "Atelier.", "hours": 2.5, "done": true},
-                                             {"title": "Rédiger le devis", "hours": 1}]},
+                                             {"title": "Rédiger le devis", "hours": 1, "checklist": [
+                                               {"label": "Lister les postes", "done": true}, {"label": " ", "done": true},
+                                               {"label": "Chiffrer", "done": false}, {"label": "Envoyer au client", "done": false}]}]},
                {"name": "Développement", "tasks": [{"title": "Créer la base", "hours": 4}]}]}') as id;
 select is(
   (select count(*)::int from public.tasks where project_id = (select id from imported_for_test)), 3,
@@ -440,6 +442,12 @@ select is(
 );
 select is((select estimated_minutes from public.tasks where title = 'Valider le périmètre'), 150, 'import : heures estimées converties en minutes');
 select is((select status::text from public.tasks where title = 'Valider le périmètre'), 'done', 'import : une tâche marquée faite est terminée');
+select is(
+  (select string_agg(c.label || case when c.done then ' (fait)' else '' end, ', ' order by c.created_at)
+    from public.task_checklist_items c join public.tasks t on t.id = c.task_id where t.title = 'Rédiger le devis'),
+  'Lister les postes (fait), Chiffrer, Envoyer au client',
+  'import : la checklist de la tâche est reprise dans l''ordre, étapes faites cochées, étape vide ignorée'
+);
 select is(
   (select count(*)::int from public.task_assignees a join public.tasks t on t.id = a.task_id
     where t.project_id = (select id from imported_for_test) and a.user_id = '11111111-1111-1111-1111-111111111111'), 3,
