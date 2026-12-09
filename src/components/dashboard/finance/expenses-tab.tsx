@@ -101,33 +101,41 @@ export function ExpensesTab() {
               : `Aucune dépense en ${monthLabel(month)}. Ajoutez-en avec « Ajouter une dépense », en haut de la page.`}
           </Empty>
         ) : (
-          <ul className="divide-y" aria-label="Liste des dépenses">
-            {expenses.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5">
-                <CategoryDot category={e.category} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">
-                    {e.description}
-                    {e.recurring_id && <Repeat className="ml-1.5 inline size-3.5 text-muted-foreground" aria-label="récurrente" />}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {formatDate(e.spent_on)} · {CATEGORY_LABELS[e.category]}
-                    {e.subcategory && ` · ${e.subcategory}`}
-                    {e.payment_method && ` · ${e.payment_method}`}
-                  </p>
-                </div>
-                <span className="w-28 text-right font-semibold tabular-nums">{money(e.amount_cents)}</span>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${e.description} »`} onClick={() => edit({ kind: "expense", item: e })}>
-                    <Pencil />
-                  </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Supprimer « ${e.description} »`} onClick={() => onDelete(e)}>
-                    <Trash2 />
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="divide-y" aria-label="Liste des dépenses">
+              {expenses.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                  <CategoryDot category={e.category} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">
+                      {e.description}
+                      {e.recurring_id && <Repeat className="ml-1.5 inline size-3.5 text-muted-foreground" aria-label="récurrente" />}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {formatDate(e.spent_on)} · {CATEGORY_LABELS[e.category]}
+                      {e.subcategory && ` · ${e.subcategory}`}
+                      {e.payment_method && ` · ${e.payment_method}`}
+                    </p>
+                  </div>
+                  <span className="w-28 text-right font-semibold tabular-nums">{money(e.amount_cents)}</span>
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${e.description} »`} onClick={() => edit({ kind: "expense", item: e })}>
+                      <Pencil />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Supprimer « ${e.description} »`} onClick={() => onDelete(e)}>
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="flex items-center gap-3 border-t-2 pt-3 font-semibold">
+              <span aria-hidden className="size-2.5 shrink-0" />
+              <span className="flex-1">{category ? `Total ${CATEGORY_LABELS[category]}` : "Total des dépenses"}</span>
+              <span className="w-28 text-right tabular-nums">{money(shownTotal)}</span>
+              <span aria-hidden className="w-15 shrink-0" />
+            </p>
+          </>
         )}
       </Panel>
 
