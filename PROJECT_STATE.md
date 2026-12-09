@@ -60,6 +60,7 @@
 
 ## Journal de session
 
+- 2026-12-09 : « Économisé » = tout ce qui n'a pas été dépensé, Croissance et Stabilité comprises (ADR-034) ; versements d'épargne et investissements restent économisés. Total des dépenses du mois en bandeau bleu.
 - 2026-12-09 : DOMPurify 3.4.17 → 3.5.1, tiré par jsPDF (2 avis de sécurité corrigés, ADR-033) ; `pnpm audit --prod` sans vulnérabilité hors exception ADR-030. Types et 101 tests verts.
 - 2026-12-09 : Finances, ligne « Total des dépenses » en bas de la liste du mois, qui suit le filtre par type (« Total Essentiels »…). Lint, types et tests verts, rendu vérifié sur base locale.
 - 2026-12-03 : Checklist des tâches importées (ADR-032). L'IA propose 2 à 5 étapes par tâche, cochées si le document les dit faites ; elles s'affichent sur les cartes et en « Checklist : 1/3 » dans l'onglet Tâches. Lint, types, 101 tests unitaires, 107 tests RLS et 21 tests Playwright (ordinateur et mobile) verts.

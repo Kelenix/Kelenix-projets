@@ -226,7 +226,7 @@ describe("stabilité, croissance, récurrences, objectifs", () => {
   })
 })
 
-describe("épargne du mois (ADR-028)", () => {
+describe("épargne du mois (ADR-028, ADR-034)", () => {
   const deposit = (id: string, kind: string, amount: number, date: string) => ({ id, kind, amount_cents: amount, occurred_on: date, note: null })
 
   it("le budget non dépensé est économisé ; le budget Stabilité compte dans le fonds d'urgence dès réception du revenu", () => {
@@ -256,6 +256,26 @@ describe("épargne du mois (ADR-028)", () => {
       rate: 36,
     })
     expect(monthSavings(monthSummary("2026-05-01", data))).toMatchObject({ total: 0, rate: null })
+  })
+
+  it("ADR-034 : une dépense Croissance ou Stabilité n'est pas économisée ; un versement ou un investissement l'est", () => {
+    const data = empty()
+    data.incomes = [income(100000, "2026-06-02")]
+    data.expenses = [
+      expense(14000, "2026-06-03", "growth"),
+      expense(3000, "2026-06-03", "stability"),
+      expense(40000, "2026-06-04", "essentials"),
+      expense(5000, "2026-06-05", "reward"),
+    ]
+    data.savings = [deposit("1", "deposit", 10000, "2026-06-10")]
+    data.assets = [{ id: "a", name: "ETF", asset_type: "etf" }]
+    data.investments = [{ id: "i", asset_id: "a", kind: "contribution", amount_cents: 5000, fees_cents: 0, occurred_on: "2026-06-15", note: null }]
+    // Revenus 1 000 € − dépenses 620 € = 380 € économisés.
+    expect(monthSavings(monthSummary("2026-06-01", data))).toEqual({
+      saved: { growth: 11000, stability: 12000, essentials: 10000, reward: 5000 },
+      total: 38000,
+      rate: 38,
+    })
   })
 
   it("versements et investissements puisent d'abord dans le budget non versé : aucun double comptage", () => {
