@@ -164,12 +164,13 @@ export const formatPct = (n: number) => String(n).replace(".", ",")
 /** Texte vert lisible en clair comme en sombre (montant positif, évolution favorable). */
 export const POSITIVE_TEXT = "text-[oklch(0.45_0.12_155)] dark:text-success"
 
-/** Où va ce qui est économisé dans une enveloppe (ADR-028). */
+/** Où va ce qui est économisé dans une enveloppe (ADR-028, ADR-034). */
 function savedNote(c: Category, summary: MonthSummary, money: (cents: number) => string) {
   if (c === "stability") return "ajouté au fonds d'urgence"
   if (c !== "growth") return null
   const toInvest = summary.remaining.growth
-  return toInvest <= 0 ? "investi" : summary.consumed.growth > 0 ? `dont ${money(toInvest)} à investir` : "à investir"
+  const invested = summary.consumed.growth - summary.spent.growth
+  return toInvest <= 0 ? "investi" : invested > 0 ? `dont ${money(toInvest)} à investir` : "à investir"
 }
 
 /**
@@ -229,7 +230,7 @@ export function Envelopes({ summary, legend = false }: { summary: MonthSummary; 
         </p>
         {savings.rate !== null && <p className="text-xs text-muted-foreground">soit {savings.rate} % de vos revenus reçus</p>}
         <p className="w-full text-xs text-muted-foreground">
-          Budgets Stabilité et Croissance mis de côté en entier, plus ce qui reste des budgets Essentiels et Récompense
+          {"Tout ce que vous n'avez pas dépensé dans vos 4 enveloppes, Croissance et Stabilité comprises"}
           {ongoing && " ; le mois n'est pas terminé, ce montant évolue avec vos prochaines dépenses"}.
         </p>
       </div>

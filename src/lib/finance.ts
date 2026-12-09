@@ -188,6 +188,8 @@ export type MonthSummary = {
   adjustments: Record<Category, number>
   /** Budget = affecté + ajustements. */
   budget: Record<Category, number>
+  /** Dépenses saisies, par enveloppe. */
+  spent: Record<Category, number>
   /** Consommé : dépenses ; plus versements d'épargne (Stabilité) et investissements avec frais (Croissance). */
   consumed: Record<Category, number>
   remaining: Record<Category, number>
@@ -218,8 +220,9 @@ export function monthSummary(month: string, data: FinanceData): MonthSummary {
     data.investments.filter((i) => i.kind === "contribution" && inMonth(i.occurred_on, month)),
     (i) => i.amount_cents + i.fees_cents
   )
-  const consumed = zero()
-  for (const e of expenses) consumed[e.category] += e.amount_cents
+  const spent = zero()
+  for (const e of expenses) spent[e.category] += e.amount_cents
+  const consumed = { ...spent }
   consumed.stability += deposits
   consumed.growth += contributions
 
@@ -247,6 +250,7 @@ export function monthSummary(month: string, data: FinanceData): MonthSummary {
     allocated,
     adjustments,
     budget,
+    spent,
     consumed,
     remaining,
     expenses: sum(expenses, (e) => e.amount_cents),
@@ -290,19 +294,15 @@ const expensesOf = (data: Pick<FinanceData, "expenses">, category: Category, unt
   return sum(data.expenses.filter((e) => e.category === category && e.spent_on < end), (e) => e.amount_cents)
 }
 
-// ─── Épargne (ADR-028) ──────────────────────────────────────────────────────
+// ─── Épargne (ADR-028, ADR-034) ─────────────────────────────────────────────
 /**
- * Ce qu'un mois a économisé : tout ce qui n'est pas consommé. Les budgets Stabilité et Croissance sont
- * épargnés en entier (fonds d'urgence ; investi ou à investir) ; le reste des budgets Essentiels et
- * Récompense est de l'épargne libre (négatif : dépassement, pris sur l'épargne).
+ * Ce qu'un mois a économisé : tout ce qui n'a pas été dépensé, dans chacune des 4 enveloppes (budget
+ * moins dépenses saisies, Croissance et Stabilité comprises). Les versements d'épargne et les achats
+ * d'investissements ne sont pas des dépenses : ils restent économisés. Négatif : dépassement.
  */
 export function monthSavings(s: MonthSummary) {
-  const saved: Record<Category, number> = {
-    growth: s.budget.growth,
-    stability: s.budget.stability,
-    essentials: s.remaining.essentials,
-    reward: s.remaining.reward,
-  }
+  const saved = zero()
+  for (const c of CATEGORIES) saved[c] = s.budget[c] - s.spent[c]
   const total = sum(CATEGORIES, (c) => saved[c])
   return { saved, total, rate: s.income > 0 ? Math.round((total / s.income) * 100) : null }
 }

@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-034 : « Économisé » = tout ce qui n'a pas été dépensé
+
+- **Date** : 2026-12-09
+- **Statut** : Accepté (remplace le calcul de l'économisé d'ADR-028)
+- **Décideur** : l'utilisateur (« ce qui est dépensé en croissance est une dépense, même si c'est un investissement ; le montant économisé est tout ce que je n'ai pas touché »), mis en œuvre par Claude
+- **Contexte** : En décembre 2026, l'écran affichait 483 € économisés pour 1 264 € de revenus et 921 € de dépenses. ADR-028 comptait les budgets Stabilité et Croissance en entier, donc les 140 € dépensés en Croissance étaient comptés comme épargne. L'utilisateur attendait 343 €.
+- **Décision** : `monthSavings` = pour chaque enveloppe, budget moins dépenses saisies, Croissance et Stabilité comprises. Total = budgets du mois − toutes les dépenses (revenus − dépenses sans report). Les versements sur le fonds d'urgence et les achats d'investissements (onglet Épargne et investissements) ne sont pas des dépenses : ils restent comptés comme économisés. Nouveau champ `spent` (dépenses seules, par enveloppe) dans `MonthSummary` ; `consumed` est inchangé. La note « dont X € à investir » ne s'affiche que s'il y a eu un investissement réel ce mois-ci.
+- **Alternatives écartées** : garder ADR-028 en expliquant l'écart à l'écran (refusé par l'utilisateur) ; déduire aussi versements et investissements (de l'argent mis de côté n'est pas dépensé).
+- **Conséquences** : effet rétroactif sur l'économisé des mois passés (cartes, graphique 12 mois, historique, export). Fonds d'urgence, sommes investies et « à investir » sont inchangés : une dépense Stabilité ou Croissance y compte toujours (ADR-025). Aucune migration.
+- **Impact** : fonctionnel + financier (décision de l'utilisateur)
+
+---
+
 ## ADR-033 : Avis de sécurité sur DOMPurify, tiré par jsPDF
 
 - **Date** : 2026-12-09
@@ -81,7 +94,7 @@
 ## ADR-028 — Le budget non dépensé est de l'épargne, visible chaque mois
 
 - **Date** : 2026-12-02
-- **Statut** : Accepté (modifie ADR-021 et ADR-025)
+- **Statut** : Accepté (modifie ADR-021 et ADR-025) ; calcul de l'économisé remplacé par ADR-034
 - **Décideur** : l'utilisateur (option 1 sur 3 proposées), mis en œuvre par Claude
 - **Contexte** : En décembre 2026, l'enveloppe Stabilité affichait « reste 200,00 € » mais le fonds d'urgence restait à 0 € : il ne comptait que les versements, retraits et dépenses Stabilité, jamais le budget non dépensé. Aucun écran ne montrait ce qui était économisé chaque mois. Demande : « si en un mois je ne dépense pas complètement le budget alloué à une catégorie, je dois pouvoir le voir de façon claire […] pour ajuster mes dépenses ».
 - **Décision** :

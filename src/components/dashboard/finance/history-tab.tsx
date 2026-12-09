@@ -23,7 +23,7 @@ import { CategoryDot, Panel, POSITIVE_TEXT, StatCard, useFinanceContext } from "
 
 const STATUS = { current: "En cours", closed: "Clôturé", upcoming: "À venir" } as const
 const statusOf = (month: string, now = currentMonth()) => (month === now ? "current" : month < now ? "closed" : "upcoming")
-/** Économisé : budgets Stabilité et Croissance, plus le reste des budgets Essentiels et Récompense (ADR-028). */
+/** Économisé : tout ce qui n'a pas été dépensé dans les 4 enveloppes (ADR-034). */
 const saved = (s: MonthSummary) => monthSavings(s).total
 
 /** Années proposées : les années récentes, plus toutes celles qui contiennent des opérations. */
