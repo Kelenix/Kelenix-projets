@@ -1,6 +1,6 @@
 "use client"
 
-import { Pause, Pencil, Play, Plus, Repeat, Square, Trash2 } from "lucide-react"
+import { Pause, Pencil, Play, Plus, Repeat, Square, Trash2, Wallet } from "lucide-react"
 import { useState } from "react"
 import { useConfirm } from "@/components/confirm"
 import { Field } from "@/components/field"
@@ -129,11 +129,11 @@ export function ExpensesTab() {
                 </li>
               ))}
             </ul>
-            <p className="flex items-center gap-3 border-t-2 pt-3 font-semibold">
-              <span aria-hidden className="size-2.5 shrink-0" />
+            <p className="mt-2 flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/10 px-3 py-3 font-semibold text-primary">
+              <Wallet aria-hidden className="size-4 shrink-0" />
               <span className="flex-1">{category ? `Total ${CATEGORY_LABELS[category]}` : "Total des dépenses"}</span>
-              <span className="w-28 text-right tabular-nums">{money(shownTotal)}</span>
-              <span aria-hidden className="w-15 shrink-0" />
+              <span className="w-28 text-right text-lg font-bold tabular-nums">{money(shownTotal)}</span>
+              <span aria-hidden className="w-12 shrink-0" />
             </p>
           </>
         )}
