@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-033 : Avis de sécurité sur DOMPurify, tiré par jsPDF
+
+- **Date** : 2026-12-09
+- **Statut** : Accepté
+- **Décideur** : Claude (correctif de sécurité sans impact fonctionnel)
+- **Contexte** : `pnpm audit --prod` (étape bloquante de la CI) signale deux nouveaux avis sur `dompurify` 3.4.17, tiré par `jspdf` 4.2.1 (exports PDF) : GHSA-hrxw-jjj6-2g2j (élevé) et GHSA-qm7q-q8h9-jg8q (moyen), contournements de `SAFE_FOR_TEMPLATES`. La CI du commit 03ac899 a échoué sur cette étape, ce qui a bloqué le déploiement.
+- **Décision** : `dompurify` 3.4.17 → 3.5.1, version comprise dans la plage déclarée par jsPDF (`^3.3.1`). `package.json` inchangé, lockfile limité à ce paquet, aucun override.
+- **Alternatives écartées** : `pnpm update dompurify` (montait aussi `rolldown` et ajoutait une version bêta de `@emnapi`, hors sujet) ; override permanent ; ignorer les avis (un correctif existe).
+- **Conséquences** : aucun changement fonctionnel attendu (même version majeure).
+- **Impact** : sécurité
+
+---
+
 ## ADR-032 : Checklist de chaque tâche importée
 
 - **Date** : 2026-12-03
