@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-035 : Dépense marquée « payée »
+
+- **Date** : 2026-12-10
+- **Statut** : Accepté
+- **Décideur** : l'utilisateur (« pouvoir barrer ce qui est déjà payé, ou changer la couleur de toute la ligne »), mis en œuvre par Claude
+- **Contexte** : Les dépenses du mois sont souvent saisies d'avance (loyer, factures) ; rien ne distinguait celles déjà réglées.
+- **Décision** : colonne `fin_expenses.paid` (booléen, faux par défaut, couverte par la RLS existante de la table). Case à cocher en tête de chaque ligne ; une dépense payée a sa ligne teintée en vert, description et montant barrés ; le nombre de dépenses payées s'ajoute au résumé de la liste. La case répond aussitôt (mise à jour optimiste, rétablie si l'enregistrement échoue), sans message. Une dépense récurrente confirmée est enregistrée payée, puisqu'on la confirme quand elle est débitée. Simple repère visuel : aucun calcul (budgets, économisé, fonds d'urgence) n'en dépend.
+- **Alternatives écartées** : date de paiement (plus de saisie pour un simple repère) ; marquer d'office payées les dépenses passées (toutes seraient barrées, la liste perdrait son intérêt) ; mémoriser l'état dans le navigateur seulement (perdu d'un appareil à l'autre).
+- **Conséquences** : les dépenses existantes apparaissent non payées jusqu'à ce qu'on les coche. Migration `20261210100000_expense_paid.sql`.
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-034 : « Économisé » = tout ce qui n'a pas été dépensé
 
 - **Date** : 2026-12-09

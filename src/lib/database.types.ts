@@ -216,6 +216,7 @@ export type Database = {
           description: string
           id: string
           note: string | null
+          paid: boolean
           payment_method: string | null
           recurring_id: string | null
           spent_on: string
@@ -230,6 +231,7 @@ export type Database = {
           description: string
           id?: string
           note?: string | null
+          paid?: boolean
           payment_method?: string | null
           recurring_id?: string | null
           spent_on: string
@@ -243,6 +245,7 @@ export type Database = {
           description?: string
           id?: string
           note?: string | null
+          paid?: boolean
           payment_method?: string | null
           recurring_id?: string | null
           spent_on?: string
