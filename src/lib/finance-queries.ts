@@ -41,7 +41,7 @@ export function useFinance() {
           all(
             db
               .from("fin_expenses")
-              .select("id, amount_cents, spent_on, description, category, subcategory, payment_method, note, recurring_id")
+              .select("id, amount_cents, spent_on, description, category, subcategory, payment_method, note, recurring_id, paid")
               .order("spent_on", { ascending: false })
           ),
           all(db.from("fin_recurring_expenses").select("*").order("description")),
@@ -89,6 +89,30 @@ export function useSaveFinance<T extends FinTable>(table: T, success = "Enregist
     // Le générique de table ne se résout pas côté client Supabase : les colonnes sont validées par les schémas Zod.
     check(await (id ? query.update(values as never).eq("id" as never, id as never) : query.insert(values as never)))
   }, success)
+}
+
+type FinanceQuery = NonNullable<ReturnType<typeof useFinance>["data"]>
+
+/** Dépense payée ou non (ADR-035) : affichée aussitôt, rétablie si l'enregistrement échoue. */
+export function useSetExpensePaid() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, paid }: { id: string; paid: boolean }) => check(await getSupabase().from("fin_expenses").update({ paid }).eq("id", id)),
+    onMutate: async ({ id, paid }) => {
+      await queryClient.cancelQueries({ queryKey: FINANCE_KEY })
+      const previous = queryClient.getQueryData<FinanceQuery>(FINANCE_KEY)
+      queryClient.setQueryData<FinanceQuery>(
+        FINANCE_KEY,
+        (old) => old && { ...old, data: { ...old.data, expenses: old.data.expenses.map((e) => (e.id === id ? { ...e, paid } : e)) } }
+      )
+      return { previous }
+    },
+    onError: (error, _vars, context) => {
+      queryClient.setQueryData(FINANCE_KEY, context?.previous)
+      toast.error(errorMessage(error))
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: FINANCE_KEY }),
+  })
 }
 
 export function useDeleteFinance<T extends FinTable>(table: T, success = "Supprimé.") {

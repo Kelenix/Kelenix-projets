@@ -7,7 +7,7 @@ export type RuleRow = Pick<Tables<"fin_allocation_rules">, "month" | "scope" | C
 export type Income = Pick<Tables<"fin_incomes">, "id" | "amount_cents" | "received_on" | "source" | "status" | "note">
 export type Expense = Pick<
   Tables<"fin_expenses">,
-  "id" | "amount_cents" | "spent_on" | "description" | "category" | "subcategory" | "payment_method" | "note" | "recurring_id"
+  "id" | "amount_cents" | "spent_on" | "description" | "category" | "subcategory" | "payment_method" | "note" | "recurring_id" | "paid"
 >
 export type Recurring = Pick<
   Tables<"fin_recurring_expenses">,

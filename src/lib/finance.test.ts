@@ -56,6 +56,7 @@ const expense = (amount: number, date: string, category: "growth" | "stability" 
   payment_method: null,
   note: null,
   recurring_id,
+  paid: false,
 })
 
 describe("montants", () => {
@@ -264,7 +265,7 @@ describe("épargne du mois (ADR-028, ADR-034)", () => {
     data.expenses = [
       expense(14000, "2026-06-03", "growth"),
       expense(3000, "2026-06-03", "stability"),
-      expense(40000, "2026-06-04", "essentials"),
+      { ...expense(40000, "2026-06-04", "essentials"), paid: true }, // « payée » ne change aucun calcul (ADR-035)
       expense(5000, "2026-06-05", "reward"),
     ]
     data.savings = [deposit("1", "deposit", 10000, "2026-06-10")]

@@ -60,6 +60,7 @@
 
 ## Journal de session
 
+- 2026-12-10 : Dépenses, case « payée » sur chaque ligne (ADR-035) : ligne teintée en vert, description et montant barrés, nombre de dépenses payées dans le résumé ; les récurrentes confirmées sont payées d'office. Repère visuel seul, aucun calcul modifié.
 - 2026-12-09 : « Économisé » = tout ce qui n'a pas été dépensé, Croissance et Stabilité comprises (ADR-034) ; versements d'épargne et investissements restent économisés. Total des dépenses du mois en bandeau bleu.
 - 2026-12-09 : DOMPurify 3.4.17 → 3.5.1, tiré par jsPDF (2 avis de sécurité corrigés, ADR-033) ; `pnpm audit --prod` sans vulnérabilité hors exception ADR-030. Types et 101 tests verts.
 - 2026-12-09 : Finances, ligne « Total des dépenses » en bas de la liste du mois, qui suit le filtre par type (« Total Essentiels »…). Lint, types et tests verts, rendu vérifié sur base locale.

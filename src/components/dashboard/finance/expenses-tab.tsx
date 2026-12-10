@@ -6,11 +6,13 @@ import { useConfirm } from "@/components/confirm"
 import { Field } from "@/components/field"
 import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { formatDate } from "@/lib/domain"
 import { CATEGORIES, CATEGORY_LABELS, monthLabel, monthSummary, pendingRecurring, type Category, type Expense, type Recurring } from "@/lib/finance"
-import { useDeleteFinance, useSaveFinance } from "@/lib/finance-queries"
+import { useDeleteFinance, useSaveFinance, useSetExpensePaid } from "@/lib/finance-queries"
 import { recurringSchema } from "@/lib/finance-schemas"
+import { cn } from "@/lib/utils"
 import { CategoryPicker } from "./forms"
 import { CategoryDot, Empty, Envelopes, FormDialog, moneyInput, Panel, useFinanceContext } from "./ui"
 
@@ -18,6 +20,7 @@ export function ExpensesTab() {
   const { data, month, money, edit } = useFinanceContext()
   const save = useSaveFinance("fin_expenses", "Dépense enregistrée.")
   const remove = useDeleteFinance("fin_expenses", "Dépense supprimée.")
+  const setPaid = useSetExpensePaid()
   const confirm = useConfirm()
   const [category, setCategory] = useState<Category | "">("")
 
@@ -25,6 +28,7 @@ export function ExpensesTab() {
   const pending = pendingRecurring(month, data)
   const expenses = data.expenses.filter((e) => e.spent_on.slice(0, 7) === month.slice(0, 7) && (!category || e.category === category))
   const shownTotal = expenses.reduce((s, e) => s + e.amount_cents, 0)
+  const paidCount = expenses.filter((e) => e.paid).length
 
   async function onDelete(e: Expense) {
     const ok = await confirm({
@@ -68,6 +72,7 @@ export function ExpensesTab() {
                         subcategory: r.subcategory,
                         payment_method: r.payment_method,
                         recurring_id: r.id,
+                        paid: true,
                       },
                     })
                   }
@@ -82,7 +87,7 @@ export function ExpensesTab() {
 
       <Panel
         title={`Dépenses de ${monthLabel(month)}`}
-        description={`${expenses.length} dépense${expenses.length > 1 ? "s" : ""} · ${money(shownTotal)}`}
+        description={`${expenses.length} dépense${expenses.length > 1 ? "s" : ""} · ${money(shownTotal)}${paidCount ? ` · ${paidCount} payée${paidCount > 1 ? "s" : ""}` : ""}`}
         actions={
           <NativeSelect aria-label="Type de dépense affiché" value={category} onChange={(e) => setCategory(e.target.value as Category | "")} className="w-52">
             <option value="">Tous les types</option>
@@ -104,10 +109,15 @@ export function ExpensesTab() {
           <>
             <ul className="divide-y" aria-label="Liste des dépenses">
               {expenses.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                <li key={e.id} className={cn("flex flex-wrap items-center gap-3 py-2.5", e.paid && "-mx-2 rounded-md bg-success/15 px-2")}>
+                  <Checkbox
+                    checked={e.paid}
+                    onCheckedChange={(checked) => setPaid.mutate({ id: e.id, paid: checked === true })}
+                    aria-label={`« ${e.description} » payée`}
+                  />
                   <CategoryDot category={e.category} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">
+                    <p className={cn("truncate font-medium", e.paid && "text-muted-foreground line-through")}>
                       {e.description}
                       {e.recurring_id && <Repeat className="ml-1.5 inline size-3.5 text-muted-foreground" aria-label="récurrente" />}
                     </p>
@@ -117,7 +127,7 @@ export function ExpensesTab() {
                       {e.payment_method && ` · ${e.payment_method}`}
                     </p>
                   </div>
-                  <span className="w-28 text-right font-semibold tabular-nums">{money(e.amount_cents)}</span>
+                  <span className={cn("w-28 text-right font-semibold tabular-nums", e.paid && "text-muted-foreground line-through")}>{money(e.amount_cents)}</span>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={`Modifier « ${e.description} »`} onClick={() => edit({ kind: "expense", item: e })}>
                       <Pencil />
