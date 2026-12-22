@@ -1,4 +1,4 @@
-# CLAUDE.md — <Nom du projet> (Application WEB)
+# CLAUDE.md — Kelenix Projets (Application WEB)
 
 > Ce projet est construit avec le système de skills **AI Delivery Team**.
 > 👉 Copie ce fichier à la racine de ton projet web (il garde le nom `CLAUDE.md`).

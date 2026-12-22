@@ -1,4 +1,6 @@
-# Kelenix — Gérez vos projets, simplement.
+# Kelenix Projets
+
+**Gérez vos projets, simplement.**
 
 Gestion de projets pour un freelance (seul ou en petite équipe) : où en est chaque projet,
 quoi faire ensuite, qui est responsable, ce qui est en retard ou bloqué.
@@ -88,3 +90,7 @@ humaines (clé SSH, DNS) sont listées dans [docs/manual-tasks.md](docs/manual-t
 - [docs/architecture.md](docs/architecture.md) — architecture, données, permissions
 - [DECISION_LOG.md](DECISION_LOG.md) — décisions techniques
 - [PROJECT_STATE.md](PROJECT_STATE.md) — avancement
+
+## Licence
+
+© 2026 Djouaka Kelefack Lionel (Kelenix). Tous droits réservés, voir [LICENSE](LICENSE).
