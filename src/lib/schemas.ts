@@ -197,7 +197,7 @@ export const memberSchema = z.object({
   full_name: z.string().trim().min(1, "Le nom est obligatoire.").max(120, "120 caractères maximum."),
   email: z.string().trim().toLowerCase().pipe(z.email("Adresse e-mail invalide.")),
   password: z.string().min(8, "8 caractères minimum."),
-  role: z.enum(["owner", "collaborator"]),
+  role: z.enum(["owner", "collaborator", "personal"]),
 })
 
 export const passwordSchema = z.string().min(8, "8 caractères minimum.")

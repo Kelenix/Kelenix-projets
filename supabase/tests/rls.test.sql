@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(111);
+select plan(131);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -519,6 +519,71 @@ select is(
 create temp table version_for_test on commit drop as select public.data_version() as v;
 update public.tasks set title = title where title = 'Rédiger les mentions légales';
 select cmp_ok(public.data_version(), '>', (select v from version_for_test), 'synchronisation : une modification fait avancer la version des données');
+
+-- ─── Comptes « Espace personnel » (ADR-037) : demo.perso n'a que son agenda ────────────────
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"77777777-7777-7777-7777-777777777777","role":"authenticated"}', true);
+select is_empty($$select id from public.projects$$, 'compte personnel : aucun projet visible');
+select is_empty($$select id from public.tasks$$, 'compte personnel : aucune tâche visible');
+select is_empty($$select id from public.clients$$, 'compte personnel : aucun client visible');
+select is_empty($$select id from public.time_entries$$, 'compte personnel : aucune session de temps visible');
+select is_empty($$select id from public.tags$$, 'compte personnel : aucune étiquette visible');
+select is_empty($$select id from public.personal_projects$$, 'compte personnel : aucun projet personnel de l''administrateur visible');
+select is(
+  (select array_agg(email order by email) from public.profiles), array['demo.perso@kelenix.test'],
+  'compte personnel : ne voit que son propre profil'
+);
+select throws_ok(
+  $$insert into public.tags (name, created_by) values ('Intrus', auth.uid())$$,
+  '42501', null, 'compte personnel : ne peut rien écrire dans Kelenix'
+);
+select throws_ok(
+  $$select public.start_timer((select id from foreign_task_for_test))$$,
+  '42501', null, 'compte personnel : ne peut pas chronométrer une tâche'
+);
+select throws_ok(
+  $$update public.profiles set role = 'owner' where id = auth.uid()$$,
+  null, null, 'compte personnel : ne peut pas changer son rôle'
+);
+select lives_ok(
+  $$insert into public.planner_items (id, kind, data) values ('99999999-0000-4000-8000-000000000001', 'task', '{"title": "Réviser", "status": "todo"}')$$,
+  'compte personnel : ajoute un élément à son agenda'
+);
+select is(
+  (select data ->> 'title' from public.planner_items where id = '99999999-0000-4000-8000-000000000001'), 'Réviser',
+  'compte personnel : relit son agenda'
+);
+select throws_ok(
+  $$insert into public.planner_items (kind, data) values ('Pas valide', '{}')$$,
+  '23514', null, 'agenda : type d''élément invalide refusé'
+);
+select throws_ok(
+  $$insert into public.planner_items (kind, data, user_id) values ('task', '{}', '11111111-1111-1111-1111-111111111111')$$,
+  '42501', null, 'compte personnel : ne peut pas écrire dans l''agenda de quelqu''un d''autre'
+);
+
+-- Personne d'autre ne lit l'agenda, pas même l'administrateur ; les collaborateurs ignorent ce compte.
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+select is_empty($$select id from public.planner_items$$, 'administrateur : ne voit pas l''agenda d''un compte personnel');
+select throws_ok(
+  $$insert into public.planner_items (kind, data) values ('task', '{}')$$,
+  '42501', null, 'administrateur : n''a pas d''agenda personnel'
+);
+select is(
+  (select count(*) from public.profiles where role = 'personal')::int, 1,
+  'administrateur : voit le compte personnel pour le gérer'
+);
+select throws_ok(
+  $$insert into public.project_members (project_id, user_id) values ('a0000000-0000-0000-0000-000000000001', '77777777-7777-7777-7777-777777777777')$$,
+  'P0001', null, 'administrateur : ne peut pas rattacher un compte personnel à un projet'
+);
+select throws_ok(
+  $$update public.profiles set role = 'collaborator' where id = '77777777-7777-7777-7777-777777777777'$$,
+  null, null, 'administrateur : un compte personnel ne change pas de type'
+);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+select is_empty($$select id from public.profiles where role = 'personal'$$, 'collaborateur : ne voit pas les comptes personnels');
 
 -- Anonyme : aucun accès.
 reset role;

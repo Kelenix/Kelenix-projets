@@ -3,6 +3,7 @@
 --   propriétaire   : demo.owner@kelenix.test  / KelenixDemo2026!
 --   collaborateur  : demo.collab@kelenix.test / KelenixDemo2026!
 --   chef de projet : demo.lead@kelenix.test   / KelenixDemo2026! (chef du projet « Site e-commerce »)
+--   espace personnel : demo.perso@kelenix.test / KelenixDemo2026! (agenda personnel, sans accès à Kelenix)
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -17,14 +18,18 @@ insert into auth.users (
    '{"provider":"email","providers":["email"],"role":"collaborator"}', '{"full_name":"Sam Leroy (démo)"}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '55555555-5555-5555-5555-555555555555', 'authenticated', 'authenticated',
    'demo.lead@kelenix.test', extensions.crypt('KelenixDemo2026!', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"],"role":"collaborator"}', '{"full_name":"Nora Diallo (démo)"}', now(), now(), '', '', '', '');
+   '{"provider":"email","providers":["email"],"role":"collaborator"}', '{"full_name":"Nora Diallo (démo)"}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '77777777-7777-7777-7777-777777777777', 'authenticated', 'authenticated',
+   'demo.perso@kelenix.test', extensions.crypt('KelenixDemo2026!', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"],"role":"personal"}', '{"full_name":"Paola Démo"}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
 select gen_random_uuid(), id, id::text,
        jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
        'email', now(), now(), now()
 from auth.users
-where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '55555555-5555-5555-5555-555555555555');
+where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '55555555-5555-5555-5555-555555555555',
+             '77777777-7777-7777-7777-777777777777');
 
 insert into public.clients (id, name, company, email, notes) values
   ('c0000000-0000-0000-0000-000000000001', 'Julie Bernard (démo)', 'Atelier Fictif', 'julie@exemple.test', 'Client de démonstration.'),
