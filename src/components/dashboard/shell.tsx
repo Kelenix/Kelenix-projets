@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  CalendarDays,
   ChartColumn,
   FileSpreadsheet,
   CheckSquare,
@@ -11,6 +12,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  SunMedium,
   Target,
   UserRound,
   Users,
@@ -41,6 +43,7 @@ import { ClientProjectsSection } from "./client-projects/section"
 import { ClientsSection } from "./clients"
 import { FinanceSection } from "./finance/finance-section"
 import { ForgottenSessionBanner } from "./forgotten-session"
+import { MyPlannerSection } from "./my-planner"
 import { MyTasksSection } from "./my-tasks"
 import { OverviewSection } from "./overview"
 import { PersonalProjectsSection } from "./personal-projects"
@@ -61,6 +64,9 @@ const NAV: { section: Section; label: string; short?: string; icon: LucideIcon; 
   { section: "finance", label: "Finances", icon: Wallet, adminOnly: true },
   // Projets personnels de l'année : même règle que les finances (administrateurs, données privées).
   { section: "projets-2027", label: "Projets 2027", short: "2027", icon: Target, adminOnly: true },
+  // Agenda personnel (ADR-038) : même règle (administrateurs, données privées à chacun).
+  { section: "aujourdhui", label: "Aujourd'hui", short: "Jour", icon: SunMedium, adminOnly: true },
+  { section: "calendrier", label: "Calendrier", short: "Agenda", icon: CalendarDays, adminOnly: true },
 ]
 
 function useNav() {
@@ -79,6 +85,8 @@ export function Shell() {
     reports: ReportsSection,
     finance: isOwner ? FinanceSection : OverviewSection,
     "projets-2027": isOwner ? PersonalProjectsSection : OverviewSection,
+    aujourdhui: isOwner ? MyPlannerSection : OverviewSection,
+    calendrier: isOwner ? MyPlannerSection : OverviewSection,
   }[section]
 
   return (
@@ -232,7 +240,7 @@ function Topbar() {
   const title = NAV.find((n) => n.section === section)!.label
 
   const create =
-    section === "stats" || section === "reports" || section === "finance" || section === "projets-2027" || section === "projects"
+    section === "stats" || section === "reports" || section === "finance" || section === "projets-2027" || section === "aujourdhui" || section === "calendrier" || section === "projects"
       ? null
       : section === "clients"
         ? isOwner && { label: "Nouveau client", onClick: () => openDialog({ type: "client" }) }

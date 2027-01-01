@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(131);
+select plan(135);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -566,9 +566,13 @@ select throws_ok(
 -- Personne d'autre ne lit l'agenda, pas même l'administrateur ; les collaborateurs ignorent ce compte.
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 select is_empty($$select id from public.planner_items$$, 'administrateur : ne voit pas l''agenda d''un compte personnel');
-select throws_ok(
-  $$insert into public.planner_items (kind, data) values ('task', '{}')$$,
-  '42501', null, 'administrateur : n''a pas d''agenda personnel'
+select lives_ok(
+  $$insert into public.planner_items (kind, data) values ('task', '{"title": "Agenda de l''administrateur"}')$$,
+  'administrateur : a son propre agenda (ADR-038)'
+);
+select is(
+  (select count(*) from public.planner_items)::int, 1,
+  'administrateur : ne relit que son propre agenda'
 );
 select is(
   (select count(*) from public.profiles where role = 'personal')::int, 1,
@@ -584,6 +588,19 @@ select throws_ok(
 );
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select is_empty($$select id from public.profiles where role = 'personal'$$, 'collaborateur : ne voit pas les comptes personnels');
+
+-- Agenda dans l'espace Kelenix (ADR-038) : réservé aux administrateurs, privé à chacun.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+select throws_ok(
+  $$insert into public.planner_items (kind, data) values ('task', '{}')$$,
+  '42501', null, 'collaborateur : n''a pas d''agenda'
+);
+select is_empty($$select id from public.planner_items$$, 'collaborateur : ne voit aucun agenda');
+select set_config('request.jwt.claims', '{"sub":"77777777-7777-7777-7777-777777777777","role":"authenticated"}', true);
+select is_empty(
+  $$select id from public.planner_items where user_id <> '77777777-7777-7777-7777-777777777777'$$,
+  'compte personnel : ne voit pas l''agenda de l''administrateur'
+);
 
 -- Anonyme : aucun accès.
 reset role;

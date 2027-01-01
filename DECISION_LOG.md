@@ -5,6 +5,23 @@
 
 ---
 
+## ADR-038 : « Aujourd'hui » et « Calendrier » dans l'espace Kelenix
+
+- **Date** : 2027-01-01
+- **Statut** : Accepté
+- **Décideur** : l'utilisateur (« dans ma sidebar personnelle, tu ajoutes un bouton aujourd'hui, comme dans celui de Paola, et un bouton calendrier, avec les mêmes informations, sur le thème Kelenix »), mis en œuvre par Claude
+- **Contexte** : L'administrateur veut, dans son propre espace, l'accueil du jour et le calendrier de l'agenda personnel.
+- **Décision** :
+  - **Mêmes écrans, pas de copie** : les rubriques réutilisent `TodayPage` et `CalendarPage` de l'agenda (`dashboard/my-planner.tsx`). L'accueil reçoit la liste des rubriques disponibles et n'affiche pas ce qui renvoie aux autres (habitudes, relances, budget, journal).
+  - **Données** : même table `planner_items`, ouverte aux administrateurs en plus des comptes personnels, toujours limitée aux lignes de la personne connectée (`20270103100000_planner_owner.sql`). Un administrateur ne lit pas l'agenda d'un compte personnel, ni l'inverse ; les collaborateurs n'ont pas d'agenda.
+  - **Accès** : rubriques réservées aux administrateurs, comme « Finances » et « Projets 2027 ».
+  - **Thème** : `:root:has(.kelenix-planner)` redéfinit les repères de couleur de l'agenda à partir du thème Kelenix (clair et sombre) et remet la police de Kelenix.
+- **Alternatives écartées** : recopier les écrans (deux versions à maintenir) ; une table séparée (mêmes données, mêmes règles) ; ouvrir l'agenda à tous les collaborateurs (non demandé).
+- **Conséquences** : l'agenda de l'administrateur et celui d'un compte personnel partagent le code ; une évolution de l'accueil ou du calendrier vaut pour les deux.
+- **Impact** : fonctionnel, sécurité
+
+---
+
 ## ADR-037 : Comptes « Espace personnel » et agenda personnel (Life Planner)
 
 - **Date** : 2027-01-01

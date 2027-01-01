@@ -17,8 +17,13 @@ import { AutoText, Bar, Card, Check, EmptyState, Stat } from "./ui"
 
 type Day = { ritual_done: boolean; gratitude: string; postpone: string }
 
-export function TodayPage({ settings, go }: { settings: Settings; go: (page: "taches" | "habitudes" | "calendrier" | "budget" | "messages" | "journal") => void }) {
+type Target = "taches" | "habitudes" | "calendrier" | "budget" | "messages" | "journal"
+
+/** `pages` : rubriques disponibles autour de l'accueil (toutes par défaut) ; ce qui renvoie à une rubrique absente n'est pas affiché. */
+export function TodayPage({ settings, go, pages }: { settings: Settings; go: (page: Target) => void; pages?: readonly Target[] }) {
   const { name } = settings
+  const has = (page: Target) => !pages || pages.includes(page)
+  const link = (page: Target) => (has(page) ? () => go(page) : undefined)
   const today = useToday()
   const { patch } = usePlanner()
   const { actions, dialogs, tasks } = useTaskActions()
@@ -48,13 +53,13 @@ export function TodayPage({ settings, go }: { settings: Settings; go: (page: "ta
         <h1 className="font-display text-3xl font-semibold tracking-tight text-pl-prune sm:text-5xl">Bonjour {name}</h1>
         <p className="mt-1 text-sm text-pl-prune/80">Une chose à la fois : je choisis ce qui compte aujourd&apos;hui.</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
-          <Stat label="Rendez-vous" value={appointments.length} tone="prune" hint={appointments.find((o) => o.event.start)?.event.start ? `Premier à ${appointments.find((o) => o.event.start)!.event.start}` : appointments.length ? "Aujourd'hui" : "Rien de prévu"} onClick={() => go("calendrier")} />
-          <Stat label="À faire aujourd'hui" value={openToday.length} tone="lilas" hint={doneToday.length ? `${doneToday.length} déjà faite${doneToday.length > 1 ? "s" : ""}` : openToday.length ? "C'est parti" : "Rien de prévu"} onClick={() => go("taches")} />
-          <Stat label="En retard" value={late.length} tone="rose" hint={late.length ? "À ramener ou à reporter" : "Rien en retard"} onClick={() => go("taches")} />
-          <Stat label="Habitudes du jour" value={`${habitsToday}/${habits.length}`} tone="sauge" hint="Cochées aujourd'hui" onClick={() => go("habitudes")} />
-          <Stat label="Relances à faire" value={relances} tone="lilas" hint={relances ? "Messages à reprendre" : "Rien de prévu"} onClick={() => go("messages")} />
+          <Stat label="Rendez-vous" value={appointments.length} tone="prune" hint={appointments.find((o) => o.event.start)?.event.start ? `Premier à ${appointments.find((o) => o.event.start)!.event.start}` : appointments.length ? "Aujourd'hui" : "Rien de prévu"} onClick={link("calendrier")} />
+          <Stat label="À faire aujourd'hui" value={openToday.length} tone="lilas" hint={doneToday.length ? `${doneToday.length} déjà faite${doneToday.length > 1 ? "s" : ""}` : openToday.length ? "C'est parti" : "Rien de prévu"} onClick={link("taches")} />
+          <Stat label="En retard" value={late.length} tone="rose" hint={late.length ? "À ramener ou à reporter" : "Rien en retard"} onClick={link("taches")} />
+          {has("habitudes") && <Stat label="Habitudes du jour" value={`${habitsToday}/${habits.length}`} tone="sauge" hint="Cochées aujourd'hui" onClick={link("habitudes")} />}
+          {has("messages") && <Stat label="Relances à faire" value={relances} tone="lilas" hint={relances ? "Messages à reprendre" : "Rien de prévu"} onClick={link("messages")} />}
           <Stat label="Rituel du matin" value={day.ritual_done ? "Fait" : "À faire"} tone="jaune" hint="15 minutes" />
-          {settings.home_budget && available !== null && <Stat label="Reste ce mois" value={formatEuros(available)} tone={available < 0 ? "rose" : "sauge"} hint="Budget : solde moins épargne" onClick={() => go("budget")} />}
+          {settings.home_budget && available !== null && <Stat label="Reste ce mois" value={formatEuros(available)} tone={available < 0 ? "rose" : "sauge"} hint="Budget : solde moins épargne" onClick={link("budget")} />}
         </div>
       </header>
 
@@ -108,9 +113,11 @@ export function TodayPage({ settings, go }: { settings: Settings; go: (page: "ta
             icon={<SunMedium />}
             delay={3}
             actions={
-              <Button variant="outline" size="sm" onClick={() => go("taches")}>
-                Toutes les tâches
-              </Button>
+              has("taches") && (
+                <Button variant="outline" size="sm" onClick={() => go("taches")}>
+                  Toutes les tâches
+                </Button>
+              )
             }
           >
             <div className="space-y-4">
@@ -139,11 +146,11 @@ export function TodayPage({ settings, go }: { settings: Settings; go: (page: "ta
           <div className="grid gap-5 lg:grid-cols-2">
             <Card title="Gratitude" tone="rose" icon={<Feather />} delay={4} description="Un motif de gratitude aujourd'hui">
               {settings.home_private || !day.gratitude?.trim() ? (
-                <AutoText id={`${today}-gratitude`} label="Ma gratitude du jour" placeholder="Aujourd'hui, je suis reconnaissante pour…" value={day.gratitude} onSave={(gratitude) => setDay({ gratitude })} />
+                <AutoText id={`${today}-gratitude`} label="Ma gratitude du jour" placeholder="Aujourd'hui, je dis merci pour…" value={day.gratitude} onSave={(gratitude) => setDay({ gratitude })} />
               ) : (
                 <p className="rounded-xl bg-pl-sauge-soft p-3 text-sm text-pl-prune">Gratitude notée. Ce texte reste masqué sur l&apos;accueil ; je peux l&apos;afficher depuis mes réglages.</p>
               )}
-              {settings.home_private && yesterday.tomorrow?.trim() && (
+              {settings.home_private && has("journal") && yesterday.tomorrow?.trim() && (
                 <button type="button" onClick={() => go("journal")} className="mt-3 block w-full rounded-xl bg-pl-lilas-soft p-3 text-left text-sm text-pl-prune outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                   <span className="block text-xs font-semibold">Hier, j&apos;ai écrit : aujourd&apos;hui, je commence par…</span>
                   <span className="break-words whitespace-pre-line">{yesterday.tomorrow}</span>
@@ -157,6 +164,7 @@ export function TodayPage({ settings, go }: { settings: Settings; go: (page: "ta
         </div>
 
         <aside className="min-w-0 space-y-5">
+          {has("habitudes") && (
           <Card
             title="Habitudes du jour"
             tone="sauge"
@@ -194,6 +202,7 @@ export function TodayPage({ settings, go }: { settings: Settings; go: (page: "ta
               </ul>
             )}
           </Card>
+          )}
 
           <Card title="Échéances à venir" tone="rose" icon={<CalendarHeart />} delay={3} description="Les sept prochains jours">
             <TaskList tasks={upcoming} actions={actions} empty="Aucune échéance dans les sept prochains jours." />

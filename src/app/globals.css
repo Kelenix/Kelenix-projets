@@ -194,6 +194,26 @@
     var(--background);
   background-attachment: fixed;
 }
+/*
+ * Agenda dans l'espace Kelenix (ADR-038) : mêmes écrans, couleurs de Kelenix, en clair comme en
+ * sombre. Les repères de l'agenda sont dérivés des couleurs du thème ; posé sur la racine pour
+ * couvrir aussi les fenêtres et les menus, affichés hors de la page.
+ */
+:root:has(.kelenix-planner) {
+  --pl-prune: var(--foreground);
+  --pl-rose: var(--primary);
+  --pl-rose-soft: color-mix(in oklch, var(--primary) 12%, var(--card));
+  --pl-sauge: var(--success);
+  --pl-sauge-soft: color-mix(in oklch, var(--success) 14%, var(--card));
+  --pl-lilas: oklch(0.62 0.15 285);
+  --pl-lilas-soft: color-mix(in oklch, oklch(0.62 0.15 285) 12%, var(--card));
+  --pl-jaune: var(--warning);
+  --pl-jaune-soft: color-mix(in oklch, var(--warning) 16%, var(--card));
+}
+:root:has(.kelenix-planner) .font-display {
+  font-family: inherit;
+}
+
 @keyframes pl-rise {
   from {
     opacity: 0;
