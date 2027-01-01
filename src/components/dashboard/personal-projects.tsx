@@ -61,7 +61,7 @@ export function PersonalProjectsSection() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <>
       <Panel
         title={`Mes projets pour ${PROJECTS_YEAR}`}
         description="Ce que vous comptez réaliser cette année. Cochez un projet dès qu'il est réalisé."
@@ -153,6 +153,6 @@ export function PersonalProjectsSection() {
           </>
         )}
       </FormDialog>
-    </div>
+    </>
   )
 }
