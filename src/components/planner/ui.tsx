@@ -1,6 +1,6 @@
 "use client"
 
-import { Check as CheckIcon, Loader2 } from "lucide-react"
+import { Check as CheckIcon, ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Field } from "@/components/field"
 import { NativeSelect } from "@/components/native-select"
@@ -119,13 +119,18 @@ export function Bar({ value, label, tone = "sauge", className }: { value: number
 }
 
 /** Indicateur chiffré d'un résumé. */
-export function Stat({ label, value, tone, hint }: { label: string; value: ReactNode; tone: Tone; hint?: ReactNode }) {
+export function Stat({ label, value, tone, hint, onClick }: { label: string; value: ReactNode; tone: Tone; hint?: ReactNode; onClick?: () => void }) {
+  const Tag = onClick ? "button" : "div"
   return (
-    <div className={cn("rounded-2xl p-4 transition-transform hover:-translate-y-0.5", SOFT[tone])}>
-      <p className="text-xs font-medium text-pl-prune/70">{label}</p>
-      <p className="font-display text-3xl font-semibold text-pl-prune tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-pl-prune/70">{hint}</p>}
-    </div>
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn("block rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5", onClick && "cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50", SOFT[tone])}
+    >
+      <span className="block text-xs font-medium text-pl-prune/70">{label}</span>
+      <span className="block font-display text-3xl font-semibold text-pl-prune tabular-nums">{value}</span>
+      {hint && <span className="block text-xs text-pl-prune/70">{hint}</span>}
+    </Tag>
   )
 }
 
@@ -264,6 +269,53 @@ export function ItemDialog({ open, onClose, title, fields, initial, onSubmit, su
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Navigation d'une période à l'autre (jour, semaine, mois, année), avec retour à la période en cours. */
+export function PeriodNav({ label, unit, onPrev, onNext, onReset }: { label: string; unit: string; onPrev: () => void; onNext: () => void; onReset?: (() => void) | false }) {
+  return (
+    <>
+      <div className="flex items-center gap-1 rounded-full border bg-card p-1">
+        <Button variant="ghost" size="icon" aria-label={`${unit} précédent${unit === "Mois" || unit === "Jour" ? "" : "e"}`} onClick={onPrev}>
+          <ChevronLeft />
+        </Button>
+        <span aria-live="polite" className="px-1 text-sm font-medium tabular-nums first-letter:uppercase">
+          {label}
+        </span>
+        <Button variant="ghost" size="icon" aria-label={`${unit} suivant${unit === "Mois" || unit === "Jour" ? "" : "e"}`} onClick={onNext}>
+          <ChevronRight />
+        </Button>
+      </div>
+      {onReset && (
+        <Button variant="outline" onClick={onReset}>
+          Revenir à aujourd&apos;hui
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** Onglets en pastilles (vues d'une rubrique, filtres). */
+export function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: ReactNode }[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1.5">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={value === option.id}
+          onClick={() => onChange(option.id)}
+          className={cn(
+            "rounded-full border px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+            value === option.id ? "border-pl-rose bg-pl-rose-soft text-pl-prune" : "bg-card text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   )
 }
 

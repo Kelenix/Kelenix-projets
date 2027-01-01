@@ -34,7 +34,7 @@ import {
 } from "@/lib/planner/tasks"
 import { cn } from "@/lib/utils"
 import { useItems, usePlanner, useToday } from "./data"
-import { Card, Check, Chip, EmptyState, ItemDialog, PageHeader } from "./ui"
+import { Card, Check, Chip, EmptyState, ItemDialog, PageHeader, Pills } from "./ui"
 
 export const TASK_KIND = "task"
 
@@ -323,28 +323,19 @@ export function TasksPage() {
       <Card title="Mes tâches" tone="lilas" icon={<ListChecks />} description={`${tasks.filter((t) => isOpen(t.data)).length} ouvertes`}>
         <div className="space-y-4">
           <QuickAdd onAdd={(title) => actions.add(title)} />
-          <div className="flex flex-wrap gap-2">
-            <div role="tablist" aria-label="Filtrer les tâches" className="flex flex-wrap gap-1.5">
-              {(Object.keys(VIEWS) as View[]).map((v) => {
-                const count = sorted.filter((t) => inView[v](t.data)).length
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => setView(v)}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                      view === v ? "border-pl-rose bg-pl-rose-soft text-pl-prune" : "bg-card text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {VIEWS[v]} <span className="tabular-nums opacity-70">{count}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <Pills
+            label="Filtrer les tâches"
+            value={view}
+            onChange={setView}
+            options={(Object.keys(VIEWS) as View[]).map((id) => ({
+              id,
+              label: (
+                <>
+                  {VIEWS[id]} <span className="tabular-nums opacity-70">{sorted.filter((t) => inView[id](t.data)).length}</span>
+                </>
+              ),
+            }))}
+          />
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
             <div className="relative">
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

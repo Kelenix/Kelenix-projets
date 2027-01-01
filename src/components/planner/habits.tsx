@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight, HeartPulse, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react"
+import { HeartPulse, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useConfirm } from "@/components/confirm"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import type { Data, Item } from "@/lib/planner/store"
 import { DOMAINS } from "@/lib/planner/tasks"
 import { cn } from "@/lib/utils"
 import { useDoc, useItems, usePlanner, useToday } from "./data"
-import { AutoText, Bar, Card, Check, EmptyState, ItemDialog, PageHeader } from "./ui"
+import { AutoText, Bar, Card, Check, EmptyState, ItemDialog, PageHeader, PeriodNav } from "./ui"
 
 export const HABIT_KIND = "habit"
 
@@ -106,20 +106,13 @@ export function HabitsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Habitudes" subtitle="Je coche les jours réalisés : l'avancement suit mon objectif de la semaine.">
-        <div className="flex items-center gap-1 rounded-full border bg-card p-1">
-          <Button variant="ghost" size="icon" aria-label="Semaine précédente" onClick={() => setDay(addDays(week, -7))}>
-            <ChevronLeft />
-          </Button>
-          <span className="px-1 text-sm font-medium tabular-nums">{formatWeek(anchor)}</span>
-          <Button variant="ghost" size="icon" aria-label="Semaine suivante" onClick={() => setDay(addDays(week, 7))}>
-            <ChevronRight />
-          </Button>
-        </div>
-        {week !== weekStart(today) && (
-          <Button variant="outline" onClick={() => setDay(null)}>
-            Cette semaine
-          </Button>
-        )}
+        <PeriodNav
+          unit="Semaine"
+          label={formatWeek(anchor)}
+          onPrev={() => setDay(addDays(week, -7))}
+          onNext={() => setDay(addDays(week, 7))}
+          onReset={week !== weekStart(today) && (() => setDay(null))}
+        />
         <Button onClick={() => setEditing("new")}>
           <Plus /> Nouvelle habitude
         </Button>
