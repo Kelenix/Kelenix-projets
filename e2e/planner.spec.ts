@@ -81,6 +81,68 @@ test("agenda : priorité, tâche terminée puis annulée, report et habitude enr
   await expect(page.getByText(priority)).toHaveCount(0)
 })
 
+test("agenda : rendez-vous en série, occurrence retirée, objectif atteint et écart du bilan", async ({ page }) => {
+  const stamp = Date.now()
+  const title = `Cours e2e ${stamp}`
+  const goal = `Objectif e2e ${stamp}`
+  const eventMenu = page.getByRole("button", { name: `Actions pour « ${title} »` })
+  await loginPersonal(page)
+
+  // Série hebdomadaire créée depuis le calendrier : elle revient la semaine suivante.
+  await menu(page).getByRole("button", { name: "Calendrier", exact: true }).click()
+  await page.getByRole("button", { name: "Nouveau rendez-vous" }).click()
+  const dialog = page.getByRole("dialog", { name: "Nouveau rendez-vous" })
+  await dialog.getByLabel("Rendez-vous", { exact: true }).fill(title)
+  await dialog.getByLabel("Début").fill("09:00")
+  await dialog.getByLabel("Répétition").selectOption("weekly")
+  await dialog.getByRole("button", { name: "Enregistrer" }).click()
+  await expect(eventMenu).toBeVisible()
+  await page.getByRole("tab", { name: "Semaine", exact: true }).click()
+  await page.getByRole("button", { name: "Semaine suivante" }).click()
+  await expect(eventMenu).toBeVisible()
+
+  // Une occurrence retirée ne touche pas au reste de la série.
+  await eventMenu.click()
+  await page.getByRole("menuitem", { name: "Supprimer cette occurrence" }).click()
+  await expect(eventMenu).toHaveCount(0)
+  await page.getByRole("button", { name: "Semaine précédente" }).click()
+  await expect(eventMenu).toBeVisible()
+
+  // Le rendez-vous du jour est rappelé sur l'accueil ; la série est ensuite supprimée.
+  await menu(page).getByRole("button", { name: "Aujourd'hui", exact: true }).click()
+  const appointments = page.getByRole("region", { name: "Mes rendez-vous" })
+  await expect(appointments.getByText(title)).toBeVisible()
+  await appointments.getByRole("button", { name: `Actions pour « ${title} »` }).click()
+  await page.getByRole("menuitem", { name: "Supprimer toute la série" }).click()
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click()
+  await expect(appointments.getByText(title)).toHaveCount(0)
+
+  // Objectif de l'année, coché atteint puis supprimé.
+  await menu(page).getByRole("button", { name: "Objectifs", exact: true }).click()
+  await page.getByRole("button", { name: "Nouvel objectif" }).click()
+  await page.getByRole("dialog").getByLabel("Résultat souhaité").fill(goal)
+  await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click()
+  await page.getByRole("checkbox", { name: `« ${goal} » fait` }).click()
+  await expect(page.getByText(/1 objectif atteint sur \d+/)).toBeVisible()
+  await page.getByRole("button", { name: `Actions pour « ${goal} »` }).click()
+  await page.getByRole("menuitem", { name: "Supprimer" }).click()
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click()
+  await expect(page.getByText(goal)).toHaveCount(0)
+
+  // Bilan de la semaine : l'écart se calcule entre le prévu et le réalisé.
+  await menu(page).getByRole("button", { name: "Bilan de la semaine", exact: true }).click()
+  const planned = page.getByLabel("Heures de révision, prévu")
+  const actual = page.getByLabel("Heures de révision, réalisé")
+  await planned.fill("10")
+  await actual.fill("7,5")
+  await actual.blur()
+  await expect(page.getByLabel("Heures de révision, écart")).toContainText("2,5")
+  await planned.fill("")
+  await actual.fill("")
+  await actual.blur()
+  await expect(page.getByLabel("Heures de révision, écart")).toHaveText("—")
+})
+
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
   await login(page, OWNER)
   await page.getByRole("button", { name: "Équipe et paramètres" }).first().click()

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { conflicts, detachOccurrence, expand, occurrenceDates, occurrenceKey, skipOccurrence, type CalEvent } from "./calendar"
 import { addDays, addMonths, formatDate, formatWeek, monthDays, today, weekDays, weekStart } from "./dates"
 import { habitProgress, toggleCheck } from "./habits"
+import { doneCount, gap, habitsRate, monthTaskRate, stepped } from "./review"
 import { canStar, completionRate, isLate, nextOccurrence, priorities, reschedule, type Task } from "./tasks"
 import { displayValue, matches, parseFields, parseNumber, toCsv, type Field } from "./fields"
 import { elapsed, formatClock, newTimer, pause, remaining, RITUAL_MINUTES, RITUAL_STEPS, skipStep, start, stepIndex } from "./timer"
@@ -140,5 +142,63 @@ describe("champs (formulaires, recherche, export)", () => {
     expect(matches(fields, row, "JANVIER")).toBe(true)
     expect(matches(fields, row, "février")).toBe(false)
     expect(toCsv(fields, [row])).toBe('Titre;Montant (€);Date;Répétition\r\n"Loyer ; ""janvier""";650,5;05/01/2027;Chaque semaine')
+  })
+})
+
+describe("calendrier", () => {
+  const event = (over: Partial<CalEvent>): CalEvent => ({ title: "Cours", date: "2027-01-04", ...over })
+  const item = (id: string, data: CalEvent) => ({ id, kind: "event", data, created_at: "" })
+
+  it("déplie une série hebdomadaire jusqu'à sa date de fin", () => {
+    expect(occurrenceDates(event({ repeat: "weekly", until: "2027-01-25" }), "2027-01-01", "2027-12-31")).toEqual(["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"])
+    expect(occurrenceDates(event({ repeat: "weekly" }), "2027-01-10", "2027-01-20")).toEqual(["2027-01-11", "2027-01-18"])
+    expect(occurrenceDates(event({}), "2027-01-05", "2027-01-31")).toEqual([])
+  })
+  it("garde le 31 pour une série mensuelle, après un mois plus court", () => {
+    expect(occurrenceDates(event({ date: "2027-01-31", repeat: "monthly" }), "2027-01-01", "2027-03-31")).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"])
+  })
+  it("retire une occurrence ou la détache sans toucher au reste de la série", () => {
+    const series = event({ repeat: "daily", until: "2027-01-06", start: "09:00" })
+    expect(occurrenceDates(skipOccurrence(series, "2027-01-05"), "2027-01-01", "2027-01-31")).toEqual(["2027-01-04", "2027-01-06"])
+    const { series: rest, single } = detachOccurrence(series, "2027-01-05", { start: "14:00" })
+    expect(occurrenceDates(rest, "2027-01-01", "2027-01-31")).toEqual(["2027-01-04", "2027-01-06"])
+    expect(single).toMatchObject({ date: "2027-01-05", start: "14:00", repeat: null })
+  })
+  it("signale les rendez-vous qui se chevauchent le même jour", () => {
+    const list = expand(
+      [
+        item("a", event({ start: "09:00", end: "10:30" })),
+        item("b", event({ title: "Dentiste", start: "10:00" })),
+        item("c", event({ title: "Déjeuner", start: "10:30", end: "11:00" })),
+        item("d", event({ title: "Anniversaire" })),
+        item("e", event({ title: "Autre jour", date: "2027-01-05", start: "09:00" })),
+      ],
+      "2027-01-01",
+      "2027-01-31"
+    )
+    expect(list.map((o) => o.id)).toEqual(["d", "a", "b", "c", "e"])
+    // b (10:00 → 11:00 par défaut) chevauche a et c ; a et c se suivent sans se chevaucher.
+    expect([...conflicts(list)].sort()).toEqual(["a", "b", "c"].map((id) => occurrenceKey({ id, date: "2027-01-04" })))
+    expect(conflicts(list.filter((o) => o.id !== "b")).size).toBe(0)
+  })
+})
+
+describe("bilans et tableau de bord", () => {
+  it("calcule l'écart entre le prévu et le réalisé", () => {
+    expect(gap("10", "7,5")).toBe(-2.5)
+    expect(gap("", "3")).toBeNull()
+    expect(gap("0", "0")).toBe(0)
+  })
+  it("affiche l'avancement par tranches de 10 %", () => {
+    expect([0, 9.9, 66.7, 100, 250].map(stepped)).toEqual([0, 0, 60, 100, 100])
+  })
+  it("mesure les tâches et les habitudes d'une période", () => {
+    const tasks = [task({ date: "2027-01-04", status: "done" }), task({ date: "2027-01-05" }), task({ date: "2027-02-01", status: "done" })]
+    expect(doneCount(tasks, "2027-01-01", "2027-01-31")).toBe(1)
+    expect(monthTaskRate(tasks, "2027-01")).toBe(50)
+    expect(monthTaskRate(tasks, "2027-03")).toBeNull()
+    const week = weekDays("2027-01-04")
+    expect(habitsRate([{ target: 4, checks: week.slice(0, 3) }, { target: 2, checks: week.slice(0, 5) }], week)).toBe(83.3)
+    expect(habitsRate([], week)).toBeNull()
   })
 })

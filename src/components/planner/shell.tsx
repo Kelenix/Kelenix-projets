@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { Check, CloudOff, Flower2, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, type LucideIcon } from "lucide-react"
+import { CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, type LucideIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -9,12 +9,17 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import type { Profile } from "@/lib/domain"
 import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
+import { CalendarPage } from "./calendar"
+import { DashboardPage } from "./dashboard"
 import { usePlanner } from "./data"
+import { GoalsPage } from "./goals"
 import { HabitsPage } from "./habits"
+import { ReviewPage } from "./review"
 import { plannerTitle, useSettings } from "./settings"
 import { SettingsPage } from "./settings-page"
 import { TasksPage } from "./tasks"
 import { TodayPage } from "./today"
+import { WeekPage } from "./week"
 
 const NAV = [
   {
@@ -22,9 +27,19 @@ const NAV = [
     pages: [
       { id: "aujourdhui", label: "Aujourd'hui", icon: SunMedium },
       { id: "taches", label: "Tâches", icon: ListChecks },
+      { id: "semaine", label: "Ma semaine", icon: CalendarRange },
+      { id: "calendrier", label: "Calendrier", icon: CalendarDays },
+    ],
+  },
+  {
+    group: "Mon année",
+    pages: [
+      { id: "objectifs", label: "Objectifs", icon: Target },
+      { id: "tableau-de-bord", label: "Tableau de bord", icon: ChartNoAxesColumn },
     ],
   },
   { group: "Mon équilibre", pages: [{ id: "habitudes", label: "Habitudes", icon: Sparkles }] },
+  { group: "Mes bilans", pages: [{ id: "bilan", label: "Bilan de la semaine", icon: ClipboardCheck }] },
   { group: "Mon agenda", pages: [{ id: "reglages", label: "Réglages", icon: SettingsIcon }] },
 ] as const satisfies readonly { group: string; pages: readonly { id: string; label: string; icon: LucideIcon }[] }[]
 
@@ -153,6 +168,16 @@ export function Shell({ viewer }: { viewer: Profile }) {
           <TodayPage name={settings.name} go={go} />
         ) : page === "taches" ? (
           <TasksPage />
+        ) : page === "semaine" ? (
+          <WeekPage />
+        ) : page === "calendrier" ? (
+          <CalendarPage />
+        ) : page === "objectifs" ? (
+          <GoalsPage year={settings.year} />
+        ) : page === "tableau-de-bord" ? (
+          <DashboardPage year={settings.year} />
+        ) : page === "bilan" ? (
+          <ReviewPage />
         ) : page === "habitudes" ? (
           <HabitsPage />
         ) : (
