@@ -15,7 +15,11 @@ test("rapports : types, filtres et exports Excel, CSV, PDF selon les droits", as
   await login(page, OWNER)
   await goTo(page, "Rapports")
   const filters = page.getByRole("region", { name: "Filtres du rapport" })
-  await filters.getByLabel("Période").selectOption({ label: "Cette année" })
+  // Les 90 derniers jours, et non « Cette année » : début janvier, les sessions de démonstration
+  // (datées par rapport à aujourd'hui) tombent dans l'année précédente.
+  const from = new Date()
+  from.setDate(from.getDate() - 90)
+  await filters.getByLabel("Du").fill(from.toLocaleDateString("sv-SE"))
 
   // Heures travaillées : quotidien, hebdomadaire, mensuel
   await expect(page.getByRole("table", { name: "Heures travaillées (quotidien)" })).toBeVisible()
