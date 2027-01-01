@@ -42,7 +42,7 @@
 | Inc-12 | Espace personnel, lot 2 : calendrier (jour, semaine, mois, année, séries, conflits), ma semaine, objectifs et étapes par trimestre, tableau de bord, bilan de la semaine | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
 | Inc-13 | Espace personnel, lot 3 : université et examens (moyenne pondérée, mention 30L, échéances reportées au calendrier), révisions (minuteur, entraînement question par question, carnet d'erreurs), data science et portfolio, carrière et candidatures | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
 | Inc-14 | Espace personnel, lot 4 : budget mensuel et épargne (prévu / réalisé, plafonds, charges récurrentes), clients, commandes et encaissements (report unique vers le budget), contenu et partenariats, messages et relances | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
-| Inc-15 | Espace personnel, lot 5 : repas et courses, vie spirituelle et personnelle, journal, export et restauration, rubriques masquables | ADR-037 | P0 | ⏳ |
+| Inc-15 | Espace personnel, lot 5 : repas et liste de courses (regroupée, stock déduit, report unique vers le budget), vie spirituelle, vie personnelle, journal avec recherche, sauvegarde JSON et restauration (aperçu, confirmation, copie de secours), rubriques masquables et réordonnables, textes privés masqués sur l'accueil | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
 
 ## Limites connues (V1)
 
