@@ -5,7 +5,7 @@
 ## Snapshot
 
 - **Phase courante** : 6, en production (kelenix.tech, déploiement automatique à chaque fusion dans main)
-- **Dernière mise à jour** : 2026-12-03
+- **Dernière mise à jour** : 2027-01-01
 - **Santé** : 🟢 OK, en ligne, tous les tests verts
 - **Prochaine action** : fusionner la PR « checklist des tâches importées » (ADR-032), puis réimporter un cahier pour vérifier en ligne.
 
@@ -37,6 +37,7 @@
 | Inc-7 | Qualité : e2e parcours complet, a11y, revue | §7, §8 | P0 | ✅ |
 | Inc-8 | Livraison : README, env, docs, déploiement | §8 | P1 | ✅ (déploiement réel : tâche manuelle) |
 | Inc-9 | Projets clients : argent du client, phases, import et redécoupage par l'IA | ADR-029 | P0 | ✅ (clé API : tâche manuelle) |
+| Inc-10 | Projets 2027 : projets personnels de l'année, temps prévu, case « réalisé » | ADR-036 | P1 | ✅ (tests RLS et e2e à lancer : Docker absent du poste) |
 
 ## Limites connues (V1)
 

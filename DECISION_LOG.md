@@ -5,6 +5,19 @@
 
 ---
 
+## ADR-036 : Espace « Projets 2027 » (projets personnels de l'année)
+
+- **Date** : 2027-01-01
+- **Statut** : Accepté
+- **Décideur** : l'utilisateur (« un espace appelé projet 2027 dans la sidebar, avec la liste des projets que je compte réaliser, de quoi les cocher une fois réalisés, et le temps à mettre pour chacun »), mis en œuvre par Claude
+- **Contexte** : Les « Projets clients » suivent le travail facturé. Rien ne permettait de noter ses propres projets de l'année et de voir lesquels sont réalisés.
+- **Décision** : nouvelle entrée « Projets 2027 » dans la barre latérale, sous Finances. Table `personal_projects` (année, nom, temps prévu = nombre + unité heures / jours / semaines / mois, note, `done_at`). Chaque projet a une case « réalisé » (réponse immédiate, date de réalisation affichée), un compteur « x / y réalisés » avec barre d'avancement ; les projets réalisés passent en fin de liste. Même règle d'accès que les Finances (`is_finance_user`) : réservé aux administrateurs, chaque ligne n'est visible que de son propriétaire.
+- **Alternatives écartées** : réutiliser les projets clients avec un client fictif (mélange le personnel et le facturé, visible de l'équipe) ; temps prévu en texte libre (illisible, non contrôlable) ; espace ouvert aux collaborateurs (demandé « dans la partie réservée », comme les Finances).
+- **Conséquences** : l'année est une colonne ; l'espace affiche 2027 (`PROJECTS_YEAR`). Passer à une autre année ne demandera pas de migration. Migration `20270101100000_personal_projects.sql`.
+- **Impact** : fonctionnel
+
+---
+
 ## ADR-035 : Dépense marquée « payée »
 
 - **Date** : 2026-12-10

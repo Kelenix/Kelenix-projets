@@ -54,6 +54,7 @@ erDiagram
 | `project_phases` | phases ordonnées d'un projet ; `tasks.phase_id`, `estimated_minutes` et `position` les relient |
 | `project_billing` | devise (XAF, XOF, EUR, USD, GNF), budget en centimes, notes internes |
 | `project_installments`, `project_payments` | échéancier et paiements reçus (rattachés à une échéance ou « hors tranche ») ; séparés des Finances personnelles |
+| `personal_projects` | projets personnels de l'année (« Projets 2027 ») : nom, temps prévu (nombre + unité), note, `done_at` ; privés à chaque administrateur, comme les Finances |
 | `project_members` | membres autorisés ; le créateur est ajouté automatiquement |
 | `tasks` | statut (À faire, En cours, Reprogrammé, Terminé), priorité, responsable (membre du projet ou « À assigner »), échéance, `is_blocked` + explication obligatoire, `completed_at` (posé par trigger au passage à « Terminé ») |
 | `task_checklist_items`, `task_comments`, `task_links` | sous-éléments d'une tâche (URL http/https uniquement) |

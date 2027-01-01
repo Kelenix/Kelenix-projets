@@ -622,6 +622,51 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_projects: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          duration_unit: string | null
+          duration_value: number | null
+          id: string
+          note: string | null
+          title: string
+          user_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          duration_unit?: string | null
+          duration_value?: number | null
+          id?: string
+          note?: string | null
+          title: string
+          user_id?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          duration_unit?: string | null
+          duration_value?: number | null
+          id?: string
+          note?: string | null
+          title?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_projects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           can_view_reports: boolean
