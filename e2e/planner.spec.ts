@@ -20,7 +20,8 @@ test("compte personnel : arrive sur son agenda et ne voit rien de Kelenix", asyn
   await expect(page).toHaveTitle("Life Planner")
   await expect(page.getByText("Paola's Life Planner 2027").first()).toBeVisible()
   await expect(page.getByRole("navigation", { name: "Navigation principale" })).toHaveCount(0)
-  await expect(page.getByText("Finances")).toHaveCount(0)
+  // Libellé exact de la rubrique Kelenix : l'agenda a son propre groupe « Mes finances ».
+  await expect(page.getByText("Finances", { exact: true })).toHaveCount(0)
 
   // Une adresse de l'espace Kelenix ramène toujours à l'agenda.
   await page.goto("/?s=finances")
