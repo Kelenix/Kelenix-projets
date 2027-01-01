@@ -139,7 +139,7 @@ const SESSION_FIELDS: Field[] = [
   { key: "pages", label: "Pages ou diapositives" },
   { key: "planned", label: "Durée prévue (min)", type: "number" },
   { key: "actual", label: "Durée réelle (min)", type: "number", hint: "Pauses déduites." },
-  { key: "question", label: "Question à savoir résoudre seule", type: "long", list: true },
+  { key: "question", label: "Question à savoir résoudre sans aide", type: "long", list: true },
   { key: "understand", label: "Comprendre : je définis les termes et j'explique chaque symbole", type: "check", list: false },
   { key: "recall", label: "Restituer : je ferme le cours et je reconstruis le raisonnement", type: "check", list: false },
   { key: "apply", label: "Appliquer : je résous un exercice ou j'exécute le code, puis j'interprète", type: "check", list: false },
@@ -197,7 +197,7 @@ function StudyTimer() {
   const minutes = Math.round(spent / 60)
 
   return (
-    <Card title="Ma séance de révision" tone="rose" icon={<TimerIcon />} description="À la fin de cette séance, quelle question dois-je savoir résoudre seule, sans mes notes ?">
+    <Card title="Ma séance de révision" tone="rose" icon={<TimerIcon />} description="À la fin de cette séance, quelle question dois-je savoir résoudre sans aide ni notes ?">
       <div className="flex flex-wrap items-center gap-4">
         <p role="timer" aria-label="Temps restant" className={`font-display text-5xl font-semibold tabular-nums ${left === 0 ? "text-pl-sauge" : "text-pl-prune"}`}>
           {formatClock(left)}

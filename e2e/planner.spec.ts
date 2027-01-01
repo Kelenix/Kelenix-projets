@@ -287,7 +287,7 @@ test("agenda : le menu se réduit aux icônes, reste utilisable, et la déconnex
   await expect(page).toHaveURL(/\/login$/)
 })
 
-test("Kelenix : l'administrateur a « Aujourd'hui » et « Calendrier » dans son menu, pas les collaborateurs", async ({ page }) => {
+test("Kelenix : l'administrateur a « Aujourd'hui », « Calendrier » et « Mes révisions » dans son menu, pas les collaborateurs", async ({ page }) => {
   await login(page, OWNER)
   await goTo(page, "Aujourd'hui")
   await expect(page.getByRole("heading", { level: 2, name: "Bonjour Alex" })).toBeVisible()
@@ -296,12 +296,15 @@ test("Kelenix : l'administrateur a « Aujourd'hui » et « Calendrier » dans so
   await page.getByRole("button", { name: "Calendrier", exact: true }).last().click()
   await expect(page.getByRole("button", { name: "Nouveau rendez-vous" })).toBeVisible()
   await goTo(page, "Calendrier")
+  await goTo(page, "Mes révisions")
+  await expect(page.getByRole("button", { name: "Nouvelle séance" })).toBeVisible()
 
   await page.context().clearCookies()
   await login(page, COLLABORATOR)
   const nav = page.getByRole("navigation", { name: "Navigation principale" }).first()
   await expect(nav.getByRole("button", { name: "Calendrier", exact: true })).toHaveCount(0)
   await expect(nav.getByRole("button", { name: "Aujourd'hui", exact: true })).toHaveCount(0)
+  await expect(nav.getByRole("button", { name: "Mes révisions", exact: true })).toHaveCount(0)
 })
 
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {

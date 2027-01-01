@@ -111,7 +111,7 @@ export const MONTH_QUESTIONS = [
   "Quel projet puis-je expliquer plus clairement aujourd'hui ?",
   "Quel moment de repos m'a fait du bien ?",
   "Quelle organisation me permet de protéger mes heures de révision ?",
-  "Quelle difficulté ai-je appris à résoudre seule ?",
+  "Quelle difficulté ai-je appris à résoudre par moi-même ?",
   "Quelle démarche professionnelle ai-je envie de poursuivre ?",
   "Quelle réussite de cette année ai-je envie de célébrer ?",
 ] as const
