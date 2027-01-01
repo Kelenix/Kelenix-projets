@@ -4,7 +4,7 @@ import { CalendarPage } from "@/components/planner/calendar"
 import { PlannerDataProvider } from "@/components/planner/data"
 import { RitualProvider } from "@/components/planner/ritual"
 import { TodayPage } from "@/components/planner/today"
-import { Loading } from "@/components/planner/ui"
+import { Loading, TitleLevel } from "@/components/planner/ui"
 import { Button } from "@/components/ui/button"
 import { supabaseStore } from "@/lib/planner/store"
 import { useDashboard } from "./state"
@@ -31,7 +31,10 @@ export function MyPlannerSection() {
             </div>
           ) : (
             <RitualProvider>
-              {section === "calendrier" ? <CalendarPage /> : <TodayPage settings={settings} pages={["calendrier"]} go={() => navigate({ section: "calendrier", projectId: null, taskId: null })} />}
+              {/* Le titre de la page est déjà dans la barre du haut. */}
+              <TitleLevel value="h2">
+                {section === "calendrier" ? <CalendarPage /> : <TodayPage settings={settings} pages={["calendrier"]} go={() => navigate({ section: "calendrier", projectId: null, taskId: null })} />}
+              </TitleLevel>
             </RitualProvider>
           )
         }

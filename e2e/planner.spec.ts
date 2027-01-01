@@ -290,7 +290,7 @@ test("agenda : le menu se réduit aux icônes, reste utilisable, et la déconnex
 test("Kelenix : l'administrateur a « Aujourd'hui » et « Calendrier » dans son menu, pas les collaborateurs", async ({ page }) => {
   await login(page, OWNER)
   await goTo(page, "Aujourd'hui")
-  await expect(page.getByRole("heading", { level: 1, name: "Bonjour Alex" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 2, name: "Bonjour Alex" })).toBeVisible()
   // L'accueil renvoie au calendrier ; les rubriques absentes de Kelenix n'y figurent pas.
   await expect(page.getByText("Habitudes du jour")).toHaveCount(0)
   await page.getByRole("button", { name: "Calendrier", exact: true }).last().click()
