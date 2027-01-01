@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  BookOpenCheck,
   CalendarDays,
   ChartColumn,
   FileSpreadsheet,
@@ -67,6 +68,7 @@ const NAV: { section: Section; label: string; short?: string; icon: LucideIcon; 
   // Agenda personnel (ADR-038) : même règle (administrateurs, données privées à chacun).
   { section: "aujourdhui", label: "Aujourd'hui", short: "Jour", icon: SunMedium, adminOnly: true },
   { section: "calendrier", label: "Calendrier", short: "Agenda", icon: CalendarDays, adminOnly: true },
+  { section: "revisions", label: "Mes révisions", short: "Révis.", icon: BookOpenCheck, adminOnly: true },
 ]
 
 function useNav() {
@@ -87,6 +89,7 @@ export function Shell() {
     "projets-2027": isOwner ? PersonalProjectsSection : OverviewSection,
     aujourdhui: isOwner ? MyPlannerSection : OverviewSection,
     calendrier: isOwner ? MyPlannerSection : OverviewSection,
+    revisions: isOwner ? MyPlannerSection : OverviewSection,
   }[section]
 
   return (
@@ -240,7 +243,7 @@ function Topbar() {
   const title = NAV.find((n) => n.section === section)!.label
 
   const create =
-    section === "stats" || section === "reports" || section === "finance" || section === "projets-2027" || section === "aujourdhui" || section === "calendrier" || section === "projects"
+    section === "stats" || section === "reports" || section === "finance" || section === "projets-2027" || section === "aujourdhui" || section === "calendrier" || section === "revisions" || section === "projects"
       ? null
       : section === "clients"
         ? isOwner && { label: "Nouveau client", onClick: () => openDialog({ type: "client" }) }
@@ -276,8 +279,8 @@ function MobileNav() {
   return (
     <nav
       aria-label="Navigation principale"
-      style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      // Les rubriques gardent une largeur lisible : au-delà de l'écran, la barre défile au doigt.
+      className="fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t bg-card pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
     >
       {nav.map(({ section: target, label, short, icon: Icon }) => (
         <button
@@ -286,7 +289,7 @@ function MobileNav() {
           onClick={() => navigate({ section: target, projectId: null, taskId: null })}
           aria-current={section === target ? "page" : undefined}
           className={cn(
-            "flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground",
+            "flex min-w-16 flex-1 shrink-0 flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground",
             section === target && "text-primary"
           )}
         >
