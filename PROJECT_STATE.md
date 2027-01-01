@@ -43,6 +43,7 @@
 | Inc-13 | Espace personnel, lot 3 : université et examens (moyenne pondérée, mention 30L, échéances reportées au calendrier), révisions (minuteur, entraînement question par question, carnet d'erreurs), data science et portfolio, carrière et candidatures | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
 | Inc-14 | Espace personnel, lot 4 : budget mensuel et épargne (prévu / réalisé, plafonds, charges récurrentes), clients, commandes et encaissements (report unique vers le budget), contenu et partenariats, messages et relances | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
 | Inc-15 | Espace personnel, lot 5 : repas et liste de courses (regroupée, stock déduit, report unique vers le budget), vie spirituelle, vie personnelle, journal avec recherche, sauvegarde JSON et restauration (aperçu, confirmation, copie de secours), rubriques masquables et réordonnables, textes privés masqués sur l'accueil | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
+| Inc-16 | Menus : déconnexion en haut à droite, menu de l'agenda repliable ; « Aujourd'hui » et « Calendrier » dans l'espace Kelenix (administrateurs, thème Kelenix) | ADR-038 | P1 | ✅ code ; base et e2e vérifiés par la CI |
 
 ## Limites connues (V1)
 

@@ -5,8 +5,8 @@ import { createContext, useContext, useState, type ReactNode } from "react"
 import type { Client, Profile, Project } from "@/lib/domain"
 import { useLiveSync, useProfiles, useProjects } from "@/lib/queries"
 
-export type Section = "overview" | "projects" | "tasks" | "clients" | "stats" | "reports" | "finance" | "projets-2027"
-const SECTIONS: Section[] = ["overview", "projects", "tasks", "clients", "stats", "reports", "finance", "projets-2027"]
+export type Section = "overview" | "projects" | "tasks" | "clients" | "stats" | "reports" | "finance" | "projets-2027" | "aujourdhui" | "calendrier"
+const SECTIONS: Section[] = ["overview", "projects", "tasks", "clients", "stats", "reports", "finance", "projets-2027", "aujourdhui", "calendrier"]
 
 export type DialogState =
   | { type: "project"; project?: Project }

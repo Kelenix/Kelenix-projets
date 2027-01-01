@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { login, OWNER } from "./helpers"
+import { COLLABORATOR, goTo, login, OWNER } from "./helpers"
 
 // Compte « Espace personnel » de démonstration (supabase/seed.sql).
 const PERSONAL = { email: "demo.perso@kelenix.test", password: "KelenixDemo2026!" }
@@ -285,6 +285,23 @@ test("agenda : le menu se réduit aux icônes, reste utilisable, et la déconnex
 
   await page.getByRole("banner").getByRole("button", { name: "Se déconnecter" }).click()
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test("Kelenix : l'administrateur a « Aujourd'hui » et « Calendrier » dans son menu, pas les collaborateurs", async ({ page }) => {
+  await login(page, OWNER)
+  await goTo(page, "Aujourd'hui")
+  await expect(page.getByRole("heading", { level: 1, name: "Bonjour Alex" })).toBeVisible()
+  // L'accueil renvoie au calendrier ; les rubriques absentes de Kelenix n'y figurent pas.
+  await expect(page.getByText("Habitudes du jour")).toHaveCount(0)
+  await page.getByRole("button", { name: "Calendrier", exact: true }).last().click()
+  await expect(page.getByRole("button", { name: "Nouveau rendez-vous" })).toBeVisible()
+  await goTo(page, "Calendrier")
+
+  await page.context().clearCookies()
+  await login(page, COLLABORATOR)
+  const nav = page.getByRole("navigation", { name: "Navigation principale" }).first()
+  await expect(nav.getByRole("button", { name: "Calendrier", exact: true })).toHaveCount(0)
+  await expect(nav.getByRole("button", { name: "Aujourd'hui", exact: true })).toHaveCount(0)
 })
 
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
