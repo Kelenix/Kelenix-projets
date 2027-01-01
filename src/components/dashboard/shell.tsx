@@ -1,6 +1,5 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
 import {
   ChartColumn,
   FileSpreadsheet,
@@ -18,8 +17,6 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
 import { Logo } from "@/components/logo"
 import { THEME_LABELS, useTheme, type Theme } from "@/components/theme"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -35,9 +32,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useCollapsed, useSignOut } from "@/components/use-shell"
 import { initials, ROLE_LABELS } from "@/lib/domain"
 import { useProfiles } from "@/lib/queries"
-import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { ProjectsHeaderActions } from "./client-projects/header-actions"
 import { ClientProjectsSection } from "./client-projects/section"
@@ -99,32 +96,10 @@ export function Shell() {
   )
 }
 
-const COLLAPSED_KEY = "kelenix:sidebar-collapsed"
-
-/** Préférence locale (par navigateur) : barre latérale réduite aux icônes. */
-function useCollapsed() {
-  const [collapsed, setCollapsed] = useState(false)
-  useEffect(() => {
-    try {
-      // Lu après le montage : le rendu serveur ne connaît pas le stockage du navigateur.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1")
-    } catch {}
-  }, [])
-  const toggle = () =>
-    setCollapsed((value) => {
-      try {
-        localStorage.setItem(COLLAPSED_KEY, value ? "0" : "1")
-      } catch {}
-      return !value
-    })
-  return [collapsed, toggle] as const
-}
-
 function Sidebar() {
   const { section, navigate, openDialog, isOwner } = useDashboard()
   const nav = useNav()
-  const [collapsed, toggle] = useCollapsed()
+  const [collapsed, toggle] = useCollapsed("kelenix:sidebar-collapsed")
   const teamLabel = isOwner ? "Équipe et paramètres" : "Équipe"
 
   // En mode réduit, chaque bouton n'affiche que son icône ; le libellé passe en infobulle.
@@ -194,59 +169,45 @@ function Sidebar() {
             {!collapsed && teamLabel}
           </Button>
         )}
-        <span className={cn(collapsed && "flex justify-center")}>
-          <ProfileMenu compact={collapsed} />
-        </span>
       </div>
     </aside>
   )
 }
 
-function ProfileMenu({ compact = false }: { compact?: boolean }) {
+/** Profil et déconnexion, toujours en haut à l'extrême droite. */
+function ProfileMenu() {
   const { viewer: initialViewer, openDialog } = useDashboard()
   const { theme, choose } = useTheme()
   const { data: profiles } = useProfiles()
   const viewer = profiles?.find((p) => p.id === initialViewer.id) ?? initialViewer
-  const queryClient = useQueryClient()
-  const router = useRouter()
-
-  async function signOut() {
-    await getSupabase().auth.signOut()
-    queryClient.clear()
-    router.replace("/login")
-    router.refresh()
-  }
+  const signOut = useSignOut()
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className={cn("h-auto justify-start gap-3 px-2 py-1.5", compact && "size-9 p-0")}
+          className="h-auto shrink-0 justify-start gap-3 p-1 lg:px-2"
           aria-label="Profil et déconnexion"
         >
           <Avatar className="size-7">
             <AvatarFallback className="bg-accent text-xs text-accent-foreground">{initials(viewer.full_name)}</AvatarFallback>
           </Avatar>
-          {!compact && (
-            <span className="min-w-0 text-left">
-              <span className="block truncate text-sm font-medium">{viewer.full_name}</span>
-              <span className="block text-xs text-muted-foreground">{ROLE_LABELS[viewer.role]}</span>
-            </span>
-          )}
+          <span className="hidden max-w-40 min-w-0 text-left lg:block">
+            <span className="block truncate text-sm font-medium">{viewer.full_name}</span>
+            <span className="block text-xs text-muted-foreground">{ROLE_LABELS[viewer.role]}</span>
+          </span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "end" : "start"} className="w-56">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="truncate">{viewer.email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => openDialog({ type: "profile" })}>
           <UserRound /> Mon profil
         </DropdownMenuItem>
-        {compact && (
-          <DropdownMenuItem onSelect={() => openDialog({ type: "team" })}>
-            <Settings /> Équipe et paramètres
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onSelect={() => openDialog({ type: "team" })} className="md:hidden">
+          <Settings /> Équipe et paramètres
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Thème</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme} onValueChange={(v) => choose(v as Theme)}>
@@ -267,6 +228,7 @@ function ProfileMenu({ compact = false }: { compact?: boolean }) {
 
 function Topbar() {
   const { section, isOwner, openDialog } = useDashboard()
+  const signOut = useSignOut()
   const title = NAV.find((n) => n.section === section)!.label
 
   const create =
@@ -291,9 +253,10 @@ function Topbar() {
             <span className="hidden sm:inline">{create.label}</span>
           </Button>
         )}
-        <span className="md:hidden">
-          <ProfileMenu compact />
-        </span>
+        <ProfileMenu />
+        <Button variant="ghost" size="icon" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter" className="hidden shrink-0 text-muted-foreground md:inline-flex">
+          <LogOut />
+        </Button>
       </div>
     </header>
   )

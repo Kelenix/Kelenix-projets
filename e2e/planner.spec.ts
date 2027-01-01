@@ -273,6 +273,20 @@ test("journal, rubriques et sauvegarde : page retrouvée, rubrique masquée, fic
   await expect(page.getByRole("textbox", { name: "Le moment que je veux garder" })).toHaveValue("")
 })
 
+test("agenda : le menu se réduit aux icônes, reste utilisable, et la déconnexion est en haut de page", async ({ page }) => {
+  await loginPersonal(page)
+  await page.getByRole("button", { name: "Réduire le menu latéral" }).click()
+  await expect(menu(page).getByText("Au quotidien")).toHaveCount(0)
+  await menu(page).getByRole("button", { name: "Tâches", exact: true }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("tâches", { ignoreCase: true })
+  await page.reload()
+  await page.getByRole("button", { name: "Ouvrir le menu latéral" }).click()
+  await expect(menu(page).getByText("Au quotidien")).toBeVisible()
+
+  await page.getByRole("banner").getByRole("button", { name: "Se déconnecter" }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
   await login(page, OWNER)
   await page.getByRole("button", { name: "Équipe et paramètres" }).first().click()
