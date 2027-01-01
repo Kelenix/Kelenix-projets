@@ -227,6 +227,51 @@ test("études et carrière : examen validé reporté au calendrier, candidature 
   await remove(role)
 })
 
+test("journal, rubriques et sauvegarde : page retrouvée, rubrique masquée, fichier invalide refusé, restauration fidèle", async ({ page }) => {
+  const moment = `Moment e2e ${Date.now()}`
+  const settings = () => menu(page).getByRole("button", { name: "Réglages", exact: true }).click()
+  const fileInput = page.getByLabel("Fichier de sauvegarde à restaurer")
+  await loginPersonal(page)
+
+  // Une rubrique masquée disparaît du menu, puis revient.
+  await settings()
+  const shown = page.getByRole("checkbox", { name: "Afficher « Habitudes » dans le menu" })
+  await shown.click()
+  await expect(menu(page).getByRole("button", { name: "Habitudes", exact: true })).toHaveCount(0)
+  await shown.click()
+  await expect(menu(page).getByRole("button", { name: "Habitudes", exact: true })).toBeVisible()
+  await page.waitForLoadState("networkidle")
+
+  // Sauvegarde de l'agenda tel qu'il est maintenant.
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger ma sauvegarde (JSON)" }).click()])
+  const backup = await download.path()
+
+  // Un fichier invalide est refusé sans rien modifier.
+  await fileInput.setInputFiles({ name: "invalide.json", mimeType: "application/json", buffer: Buffer.from("ceci n'est pas une sauvegarde") })
+  await expect(page.getByRole("alert").filter({ hasText: "L'agenda n'a pas été modifié." })).toBeVisible()
+
+  // Une page de journal écrite après la sauvegarde se retrouve par mot-clé.
+  await menu(page).getByRole("button", { name: "Mon journal", exact: true }).click()
+  const field = page.getByRole("textbox", { name: "Le moment que je veux garder" })
+  await field.fill(moment)
+  await field.blur()
+  await page.waitForLoadState("networkidle")
+  await page.getByLabel("Rechercher dans mon journal").fill(moment)
+  await expect(page.getByRole("button").filter({ hasText: moment })).toBeVisible()
+
+  // La restauration remet l'agenda dans l'état de la sauvegarde : la page écrite depuis n'y est plus.
+  await settings()
+  await fileInput.setInputFiles(backup)
+  await expect(page.getByText(/^Aperçu de la sauvegarde/)).toBeVisible()
+  await page.getByRole("button", { name: "Remplacer mon agenda par cette sauvegarde" }).click()
+  await page.getByRole("button", { name: "Remplacer", exact: true }).click()
+  await expect(page.getByText("Agenda restauré.")).toBeVisible()
+  await menu(page).getByRole("button", { name: "Mon journal", exact: true }).click()
+  await expect(page.getByRole("textbox", { name: "Le moment que je veux garder" })).toHaveValue("")
+  await page.reload()
+  await expect(page.getByRole("textbox", { name: "Le moment que je veux garder" })).toHaveValue("")
+})
+
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
   await login(page, OWNER)
   await page.getByRole("button", { name: "Équipe et paramètres" }).first().click()

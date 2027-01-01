@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { exportBackup, parseBackup } from "./backup"
+import { arrangeNav, moveInNav, searchJournal, shoppingList, shoppingSpent, type Ingredient } from "./life"
+import { memoryStore, type Item } from "./store"
 import { conflicts, detachOccurrence, expand, occurrenceDates, occurrenceKey, skipOccurrence, type CalEvent } from "./calendar"
 import { addDays, addMonths, formatDate, formatWeek, monthDays, today, weekDays, weekStart } from "./dates"
 import { habitProgress, toggleCheck } from "./habits"
@@ -320,5 +323,94 @@ describe("budget, épargne et activité", () => {
   it("reporte les publications datées dans le calendrier", () => {
     const post = (id: string, date: string | null) => ({ id, kind: "post", created_at: "", data: { topic: "Routine d'étude", platform: "Instagram", date } })
     expect(postEvents([post("p1", "2027-03-12"), post("p2", null)]).map((e) => [e.id, e.data.title, e.data.date])).toEqual([["post:p1", "Publication : Routine d'étude", "2027-03-12"]])
+  })
+})
+
+describe("repas, journal et menu", () => {
+  const ingredient = (id: string, data: Partial<Ingredient>): Item<Ingredient> => ({ id, kind: "ingredient", created_at: "", data: { week: "2027-03-01", name: "Riz", ...data } })
+
+  it("regroupe les quantités de même unité, déduit le stock et trie par rayon", () => {
+    const rows = shoppingList([
+      ingredient("a", { name: "Riz", qty: 200, unit: "g", aisle: "Épicerie", cost: 150 }),
+      ingredient("b", { name: "riz ", qty: 300, unit: "g", aisle: "Épicerie", stock: 100, cost: 100 }),
+      ingredient("c", { name: "Riz", qty: 1, unit: "paquet", aisle: "Épicerie" }),
+      ingredient("d", { name: "Tomates", qty: 4, unit: "pièce", aisle: "Fruits et légumes" }),
+      ingredient("e", { name: "Lait", qty: 1, unit: "l", aisle: "Frais", stock: 2 }),
+    ])
+    expect(rows.map((r) => [r.name, r.qty, r.unit])).toEqual([
+      ["Tomates", 4, "pièce"],
+      ["Riz", 400, "g"],
+      ["Riz", 1, "paquet"],
+    ])
+    expect(rows[1]).toMatchObject({ cost: 250, ids: ["a", "b"], bought: false })
+  })
+
+  it("ne compte une ligne comme achetée que si tous ses ingrédients le sont", () => {
+    const rows = shoppingList([ingredient("a", { qty: 1, cost: 200, bought: true }), ingredient("b", { qty: 1, cost: 100, bought: false }), ingredient("c", { name: "Pain", qty: 1, cost: 120, bought: true })])
+    expect(rows.find((r) => r.name === "Riz")!.bought).toBe(false)
+    expect(shoppingSpent(rows)).toBe(120)
+  })
+
+  it("cherche dans le journal par mot-clé ou par date", () => {
+    const page = (key: string, moment: string) => ({ id: key, kind: "journal", created_at: "", data: { key, moment } })
+    const pages = [page("2027-03-01", "Un café avec Léa"), page("2027-03-05", "Examen réussi"), page("2027-04-02", "Café au soleil")]
+    const date = (day: string) => day.split("-").reverse().join("/")
+    expect(searchJournal(pages, "café", date).map((p) => p.data.key)).toEqual(["2027-04-02", "2027-03-01"])
+    expect(searchJournal(pages, "05/03/2027", date).map((p) => p.data.key)).toEqual(["2027-03-05"])
+    expect(searchJournal(pages, "  ", date)).toEqual([])
+    expect(searchJournal(pages, "2027-03", date)).toEqual([])
+  })
+
+  const nav = [{ group: "A", pages: [{ id: "a1" }, { id: "a2" }, { id: "a3" }] }, { group: "B", pages: [{ id: "b1" }] }]
+
+  it("masque des rubriques, retire un groupe vide et applique l'ordre choisi", () => {
+    expect(arrangeNav(nav, ["a2", "b1"], ["a3", "a1"]).map((g) => [g.group, g.pages.map((p) => p.id)])).toEqual([["A", ["a3", "a1"]]])
+    expect(arrangeNav(nav).map((g) => g.pages.map((p) => p.id))).toEqual([["a1", "a2", "a3"], ["b1"]])
+  })
+
+  it("déplace une rubrique d'un cran dans son groupe, sans en sortir", () => {
+    expect(moveInNav(nav, [], "a2", -1)).toEqual(["a2", "a1", "a3", "b1"])
+    expect(moveInNav(nav, ["a2", "a1", "a3", "b1"], "a2", 1)).toEqual(["a1", "a2", "a3", "b1"])
+    expect(moveInNav(nav, [], "a1", -1)).toEqual(["a1", "a2", "a3", "b1"])
+    expect(moveInNav(nav, [], "b1", 1)).toEqual(["a1", "a2", "a3", "b1"])
+  })
+})
+
+describe("sauvegarde et restauration", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
+  const items: Item[] = [
+    { id: id(1), kind: "task", created_at: "2027-01-02T08:00:00.000Z", data: { title: "Réviser", date: "2027-03-04", due: "2027-03-01", status: "done", notes: "Chapitre 3" } },
+    { id: id(2), kind: "operation", created_at: "2027-01-03T08:00:00.000Z", data: { label: "Loyer", amount: 65000, status: "Prévu", date: "2027-03-01" } },
+  ]
+
+  it("restitue dates, notes, montants et statuts à l'identique, sans doublon", async () => {
+    const parsed = parseBackup(exportBackup(items, "2027-03-05T10:00:00.000Z"))
+    expect(parsed).toMatchObject({ ok: true, exportedAt: "2027-03-05T10:00:00.000Z", summary: [{ label: "Opérations du budget", count: 1 }, { label: "Tâches", count: 1 }] })
+    if (!parsed.ok) throw new Error(parsed.error)
+    expect(parsed.items).toEqual(items)
+    // Réimportée deux fois dans un agenda qui contient déjà ces éléments : toujours deux éléments.
+    const store = memoryStore(items)
+    for (const item of [...parsed.items, ...parsed.items]) await store.save(item)
+    expect(await store.load()).toHaveLength(2)
+  })
+
+  it("ne garde qu'une fois un identifiant répété dans le fichier", () => {
+    const parsed = parseBackup(exportBackup([items[0]!, { ...items[0]!, data: { title: "Version récente" } }], ""))
+    expect(parsed.ok && parsed.items).toEqual([{ ...items[0]!, data: { title: "Version récente" } }])
+  })
+
+  it("refuse un fichier invalide en entier", () => {
+    const file = (body: unknown) => JSON.stringify(body)
+    const bad = [
+      "ceci n'est pas du JSON",
+      file({ items: [] }),
+      file({ app: "life-planner", version: 2, items: [] }),
+      file({ app: "life-planner", version: 1, items: [items[0], { id: "pas-un-identifiant", kind: "task", data: {} }] }),
+      file({ app: "life-planner", version: 1, items: [{ id: id(3), kind: "Tâche !", data: {} }] }),
+      file({ app: "life-planner", version: 1, items: [{ id: id(3), kind: "task", data: [] }] }),
+      file({ app: "life-planner", version: 1, items: [{ id: id(3), kind: "task", data: { notes: "x".repeat(20001) } }] }),
+      file(null),
+    ]
+    for (const text of bad) expect(parseBackup(text).ok).toBe(false)
   })
 })
