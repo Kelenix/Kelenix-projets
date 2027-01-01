@@ -173,11 +173,12 @@ export function AutoText({ id, value, onSave, label, placeholder, rows = 3, clas
 }
 
 /** Champ de saisie d'un formulaire, d'après sa description. */
-function Control({ field, value }: { field: FieldDef; value: unknown }) {
+/** Champ de saisie d'un élément. Les attributs reçus de `Field` (id, aria) vont au contrôle, pour le relier à son libellé. */
+function Control({ field, value, ...wired }: { field: FieldDef; value: unknown; id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) {
   const initial = inputValue(field, value)
   if (field.type === "select")
     return (
-      <NativeSelect name={field.key} defaultValue={initial}>
+      <NativeSelect {...wired} name={field.key} defaultValue={initial}>
         {!field.required && <option value="">—</option>}
         {field.options?.map((o) => {
           const option = typeof o === "string" ? { value: o, label: o } : o
@@ -189,9 +190,10 @@ function Control({ field, value }: { field: FieldDef; value: unknown }) {
         })}
       </NativeSelect>
     )
-  if (field.type === "long") return <Textarea name={field.key} defaultValue={initial} rows={3} maxLength={4000} placeholder={field.placeholder} />
+  if (field.type === "long") return <Textarea {...wired} name={field.key} defaultValue={initial} rows={3} maxLength={4000} placeholder={field.placeholder} />
   return (
     <Input
+      {...wired}
       name={field.key}
       defaultValue={initial}
       placeholder={field.placeholder}
