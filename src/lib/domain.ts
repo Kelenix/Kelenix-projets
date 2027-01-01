@@ -55,6 +55,8 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
 export const ROLE_LABELS: Record<Role, string> = {
   owner: "Administrateur",
   collaborator: "Collaborateur",
+  // Compte sans accès à Kelenix : la personne n'utilise que son agenda personnel (ADR-037).
+  personal: "Espace personnel",
 }
 
 export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {

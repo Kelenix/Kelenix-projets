@@ -36,3 +36,12 @@ Sans ces réglages, tout fonctionne sauf l'import de cahier des charges et le re
 - [ ] **Studio de contenus** : même écran, onglet *Variables* → variable `STUDIO_URL` (adresse complète,
   `https://…`) ; en local, `STUDIO_URL=…` dans `.env.local`.
 - [ ] Relancer le pipeline pour que la production prenne ces réglages.
+
+## Espace personnel (Life Planner)
+
+- [ ] **Créer le compte** : connecté en administrateur, *Équipe et paramètres → Ajouter un membre* :
+  nom complet (le prénom sert de titre à l'agenda), e-mail, mot de passe provisoire, rôle
+  **Espace personnel**. Ce type de compte ne se change plus ensuite : en cas d'erreur, retirer le compte
+  et le recréer.
+- [ ] **Transmettre** l'e-mail et le mot de passe provisoire à la personne ; elle le change dans
+  *Réglages → Mon compte* à sa première connexion.

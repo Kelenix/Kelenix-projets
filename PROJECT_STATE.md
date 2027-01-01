@@ -37,7 +37,9 @@
 | Inc-7 | Qualité : e2e parcours complet, a11y, revue | §7, §8 | P0 | ✅ |
 | Inc-8 | Livraison : README, env, docs, déploiement | §8 | P1 | ✅ (déploiement réel : tâche manuelle) |
 | Inc-9 | Projets clients : argent du client, phases, import et redécoupage par l'IA | ADR-029 | P0 | ✅ (clé API : tâche manuelle) |
-| Inc-10 | Projets 2027 : projets personnels de l'année, temps prévu, case « réalisé » | ADR-036 | P1 | ✅ (tests RLS et e2e à lancer : Docker absent du poste) |
+| Inc-10 | Projets 2027 : projets personnels de l'année, temps prévu, case « réalisé » | ADR-036 | P1 | ✅ |
+| Inc-11 | Espace personnel (Life Planner), lot 1 : type de compte, cloisonnement, thème, Aujourd'hui, tâches, rituel de 15 min, habitudes, réglages | ADR-037 | P0 | ✅ code ; tests RLS et e2e vérifiés par la CI (Docker absent du poste) |
+| Inc-12 | Espace personnel, lots 2 à 5 : calendrier, semaine, objectifs, bilans ; études et carrière ; budget, clients, contenu ; repas, vie spirituelle et personnelle, journal, export et restauration, rubriques masquables | ADR-037 | P0 | ⏳ |
 
 ## Limites connues (V1)
 

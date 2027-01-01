@@ -21,6 +21,9 @@ import { AbsencesPanel, HolidaysPanel, TagsPanel } from "./absences"
 import { useDashboard } from "./state"
 import { Assignee } from "./tasks/task-meta"
 
+/** Rôles entre lesquels un membre de l'équipe peut passer. */
+const TEAM_ROLES: Role[] = ["owner", "collaborator"]
+
 export function TeamDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isOwner } = useDashboard()
   return (
@@ -72,7 +75,7 @@ export function TeamDialog({ open, onClose }: { open: boolean; onClose: () => vo
 
 function MemberList() {
   const { viewer, isOwner } = useDashboard()
-  const { data: profiles = [] } = useProfiles()
+  const { data: profiles = [] } = useProfiles(true)
   const { data: projects = [] } = useProjects()
   const updateProfile = useUpdateProfile()
   const queryClient = useQueryClient()
@@ -117,7 +120,7 @@ function MemberList() {
                 )}
               </p>
             </div>
-            {isOwner && !self && member.role !== "owner" && (
+            {isOwner && !self && member.role === "collaborator" && (
               <label className="flex items-center gap-2 text-xs">
                 <Checkbox
                   checked={member.can_view_reports}
@@ -130,18 +133,23 @@ function MemberList() {
             )}
             {isOwner && !self ? (
               <>
-                <NativeSelect
-                  aria-label={`Rôle de ${member.full_name}`}
-                  value={member.role}
-                  onChange={(e) => updateProfile.mutate({ id: member.id, values: { role: e.target.value as Role } })}
-                  className="w-40"
-                >
-                  {Object.entries(ROLE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </NativeSelect>
+                {/* Un compte « Espace personnel » ne change pas de type (ADR-037). */}
+                {member.role === "personal" ? (
+                  <span className="text-xs font-medium text-muted-foreground">{ROLE_LABELS.personal}</span>
+                ) : (
+                  <NativeSelect
+                    aria-label={`Rôle de ${member.full_name}`}
+                    value={member.role}
+                    onChange={(e) => updateProfile.mutate({ id: member.id, values: { role: e.target.value as Role } })}
+                    className="w-40"
+                  >
+                    {TEAM_ROLES.map((value) => (
+                      <option key={value} value={value}>
+                        {ROLE_LABELS[value]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
                 <Button variant="ghost" size="icon" aria-label={`Retirer ${member.full_name}`} disabled={pending} onClick={() => remove(member)}>
                   <Trash2 />
                 </Button>
@@ -194,7 +202,7 @@ function AddMemberForm() {
         <Field label="Mot de passe provisoire" error={errors.password} hint="8 caractères minimum, à changer depuis « Mon profil ».">
           <Input name="password" type="text" autoComplete="new-password" />
         </Field>
-        <Field label="Rôle">
+        <Field label="Rôle" hint="« Espace personnel » : un agenda privé, sans accès à Kelenix.">
           <NativeSelect name="role" defaultValue="collaborator">
             {Object.entries(ROLE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>

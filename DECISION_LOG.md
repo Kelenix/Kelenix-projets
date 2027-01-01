@@ -5,6 +5,23 @@
 
 ---
 
+## ADR-037 : Comptes « Espace personnel » et agenda personnel (Life Planner)
+
+- **Date** : 2027-01-01
+- **Statut** : Accepté
+- **Décideur** : l'utilisateur (« créer un autre utilisateur, avec son e-mail et son mot de passe, qui arrive sur sa propre interface et n'a pas le droit de voir la mienne » ; cahier des charges « Paola's Life Planner 2027 »), mis en œuvre par Claude
+- **Contexte** : Une seconde personne doit utiliser le même site pour son agenda personnel (tâches, habitudes, études, budget, journal…), sans rien voir de Kelenix, et sans que l'équipe voie ses données.
+- **Décision** :
+  - **Type de compte** : troisième valeur `personal` de `app_role` (« Espace personnel »), créée par l'administrateur depuis « Équipe et paramètres ». Même page de connexion ; `page.tsx` sert l'agenda (`<Planner>`) à ce type de compte et le tableau de bord aux autres.
+  - **Cloisonnement dans la base** : politique RLS *restrictive* `<table>_not_personal` sur toutes les tables de Kelenix (un compte personnel n'y lit et n'y écrit rien) ; sur `profiles`, un compte personnel ne voit que le sien, et seuls les administrateurs voient les comptes personnels. Un compte personnel ne peut pas être rattaché à un projet (trigger) et ne change jamais de type (trigger) : les fonctions `security definer` de Kelenix, protégées par l'appartenance à un projet ou le rôle administrateur, lui restent donc fermées.
+  - **Données de l'agenda** : une seule table `planner_items (id, user_id, kind, data jsonb)`, privée à sa propriétaire (RLS `user_id = auth.uid()` et compte personnel) ; personne d'autre n'y accède dans l'application, administrateur compris. Chaque rubrique est un `kind` ; les champs sont validés par l'application. L'agenda est chargé une fois, affiché aussitôt modifié, enregistré après chaque modification (état « Enregistré » visible).
+  - **Interface** : thème propre (fond ivoire, titres prune, rose poudré, vert sauge, lilas, jaune doux), toujours clair, activé par `:root:has(.planner)` ; pages en pleine largeur ; menu fixe à gauche sur ordinateur, repliable sur téléphone. Dates en jj/mm/aaaa, semaine du lundi au dimanche, jour courant calculé pour Europe/Rome.
+- **Alternatives écartées** : une seconde application (« pas besoin d'une autre application », double déploiement) ; une table par rubrique (une quarantaine de tables et de politiques pour un seul compte, migration à chaque évolution du cahier des charges, export et restauration complets plus lourds) ; filtrer l'accès seulement dans l'interface (la base resterait lisible par l'API) ; enregistrer dans le navigateur (perdu d'un appareil à l'autre).
+- **Conséquences** : toute nouvelle table de Kelenix doit recevoir la politique `…_not_personal`. Les calculs de l'agenda se font côté navigateur sur des données que la base ne contrôle pas champ par champ (taille et type d'élément seulement). « Privé » vaut dans l'application : la personne qui administre le serveur garde un accès technique à la base. Rappels visibles dans l'application seulement (pas de notifications). Livraison en cinq lots ; migrations `20270102100000_role_personal.sql` (valeur d'énumération, seule dans sa transaction) et `20270102100100_planner.sql`.
+- **Impact** : fonctionnel, sécurité
+
+---
+
 ## ADR-036 : Espace « Projets 2027 » (projets personnels de l'année)
 
 - **Date** : 2027-01-01

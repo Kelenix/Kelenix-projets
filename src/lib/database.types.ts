@@ -667,6 +667,42 @@ export type Database = {
           },
         ]
       }
+      planner_items: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planner_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           can_view_reports: boolean
@@ -1537,7 +1573,7 @@ export type Database = {
       stop_timer_at: { Args: { p_ended_at: string }; Returns: undefined }
     }
     Enums: {
-      app_role: "owner" | "collaborator"
+      app_role: "owner" | "collaborator" | "personal"
       fin_category: "growth" | "stability" | "essentials" | "reward"
       payment_method: "mobile_money" | "transfer" | "cash" | "card" | "paypal" | "other"
       project_kind: "site" | "app" | "saas" | "automation" | "training" | "other"
@@ -1654,7 +1690,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["owner", "collaborator"],
+      app_role: ["owner", "collaborator", "personal"],
       fin_category: ["growth", "stability", "essentials", "reward"],
       payment_method: ["mobile_money", "transfer", "cash", "card", "paypal", "other"],
       project_kind: ["site", "app", "saas", "automation", "training", "other"],

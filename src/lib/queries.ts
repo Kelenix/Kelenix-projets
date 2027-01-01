@@ -28,7 +28,7 @@ function unwrap<T>({ data, error }: { data: T; error: PgError | null }) {
 const PAGE_SIZE = 1000 // limite de lignes par requête côté API (max_rows)
 
 /** Charge toutes les lignes, page par page, pour ne jamais tronquer une liste au-delà de la limite. */
-async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PgError | null }>) {
+export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PgError | null }>) {
   const rows: T[] = []
   for (let from = 0; ; from += PAGE_SIZE) {
     const batch = unwrap(await page(from, from + PAGE_SIZE - 1))
@@ -45,11 +45,16 @@ export const keys = {
   taskDetails: (id: string) => ["task-details", id] as const,
 }
 
-export function useProfiles() {
+/**
+ * Membres de l'équipe. Les comptes « Espace personnel » (agenda personnel, sans accès à Kelenix) ne
+ * font pas partie de l'équipe : seul l'écran d'administration les demande, avec `includePersonal`.
+ */
+export function useProfiles(includePersonal = false) {
   return useQuery({
     queryKey: keys.profiles,
     queryFn: async (): Promise<Profile[]> =>
       unwrap(await getSupabase().from("profiles").select("*").order("full_name")),
+    select: (profiles) => (includePersonal ? profiles : profiles.filter((p) => p.role !== "personal")),
   })
 }
 
