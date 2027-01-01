@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react"
+import { Download, ExternalLink, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { useConfirm } from "@/components/confirm"
 import { Button } from "@/components/ui/button"
@@ -101,6 +101,12 @@ export function Collection({ kind, title, tone, icon, description, fields, addLa
                         const hidden = field.list === false || field.key === doneKey || (field.type === "long" && !field.list) || (field.type === "check" && !value)
                         const text = displayValue(field, value)
                         if (hidden || !text || field.type === "long") return null
+                        if (field.type === "url")
+                          return (
+                            <a key={field.key} href={text} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-pl-lilas-soft px-2 py-0.5 text-xs font-medium text-pl-prune underline-offset-2 hover:underline">
+                              <ExternalLink className="size-3" /> {field.label}
+                            </a>
+                          )
                         return (
                           <Chip key={field.key} tone={CHIP_TONES[i % CHIP_TONES.length]}>
                             {field.type === "check" ? field.label : `${field.label} : ${text}`}

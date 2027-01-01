@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, type LucideIcon } from "lucide-react"
+import { Check, CloudOff, Flower2, Loader2, LogOut, Menu } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -9,42 +9,25 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import type { Profile } from "@/lib/domain"
 import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
+import { arrangeNav } from "@/lib/planner/life"
+import { BudgetPage } from "./budget"
+import { ActivityPage, ContentPage, MessagesPage } from "./business"
 import { CalendarPage } from "./calendar"
+import { CareerPage, DataSciencePage } from "./career"
 import { DashboardPage } from "./dashboard"
 import { usePlanner } from "./data"
 import { GoalsPage } from "./goals"
+import { JournalPage, MealsPage, PersonalPage, SpiritPage } from "./life"
+import { GROUPS, PAGES, type NavGroup, type PageId } from "./nav"
 import { HabitsPage } from "./habits"
 import { ReviewPage } from "./review"
 import { plannerTitle, useSettings } from "./settings"
 import { SettingsPage } from "./settings-page"
 import { TasksPage } from "./tasks"
+import { RevisionsPage, UniversityPage } from "./studies"
 import { TodayPage } from "./today"
 import { WeekPage } from "./week"
 
-const NAV = [
-  {
-    group: "Au quotidien",
-    pages: [
-      { id: "aujourdhui", label: "Aujourd'hui", icon: SunMedium },
-      { id: "taches", label: "Tâches", icon: ListChecks },
-      { id: "semaine", label: "Ma semaine", icon: CalendarRange },
-      { id: "calendrier", label: "Calendrier", icon: CalendarDays },
-    ],
-  },
-  {
-    group: "Mon année",
-    pages: [
-      { id: "objectifs", label: "Objectifs", icon: Target },
-      { id: "tableau-de-bord", label: "Tableau de bord", icon: ChartNoAxesColumn },
-    ],
-  },
-  { group: "Mon équilibre", pages: [{ id: "habitudes", label: "Habitudes", icon: Sparkles }] },
-  { group: "Mes bilans", pages: [{ id: "bilan", label: "Bilan de la semaine", icon: ClipboardCheck }] },
-  { group: "Mon agenda", pages: [{ id: "reglages", label: "Réglages", icon: SettingsIcon }] },
-] as const satisfies readonly { group: string; pages: readonly { id: string; label: string; icon: LucideIcon }[] }[]
-
-type PageId = (typeof NAV)[number]["pages"][number]["id"]
-const PAGES = NAV.flatMap((g) => g.pages.map((p) => p.id as PageId))
 
 /** État de l'enregistrement, rappelé en continu. */
 function SaveStatus() {
@@ -68,7 +51,7 @@ function SaveStatus() {
   )
 }
 
-function PlannerMenu({ page, go, title, onSignOut }: { page: PageId; go: (page: PageId) => void; title: string; onSignOut: () => void }) {
+function PlannerMenu({ nav, page, go, title, onSignOut }: { nav: NavGroup[]; page: PageId; go: (page: PageId) => void; title: string; onSignOut: () => void }) {
   return (
     <div className="flex h-full flex-col gap-5 p-4">
       <div className="flex items-center gap-3">
@@ -78,7 +61,7 @@ function PlannerMenu({ page, go, title, onSignOut }: { page: PageId; go: (page: 
         <p className="font-display text-lg leading-tight font-semibold text-pl-prune">{title}</p>
       </div>
       <nav aria-label="Rubriques" className="flex-1 space-y-4 overflow-y-auto">
-        {NAV.map(({ group, pages }) => (
+        {nav.map(({ group, pages }) => (
           <div key={group}>
             <p className="mb-1 px-3 text-[0.7rem] font-semibold tracking-wider text-muted-foreground uppercase">{group}</p>
             <ul className="space-y-0.5">
@@ -120,6 +103,8 @@ export function Shell({ viewer }: { viewer: Profile }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const page = PAGES.find((p) => p === params.get("p")) ?? "aujourdhui"
   const title = plannerTitle(settings)
+  // « Aujourd'hui » et « Réglages » restent toujours accessibles.
+  const nav = arrangeNav(GROUPS, settings.hidden.filter((id) => id !== "aujourdhui" && id !== "reglages"), settings.order)
 
   useEffect(() => {
     // L'agenda est toujours clair, même si le thème sombre a été choisi sur cet appareil.
@@ -139,7 +124,7 @@ export function Shell({ viewer }: { viewer: Profile }) {
     router.refresh()
   }
 
-  const menu = <PlannerMenu page={page} go={go} title={title} onSignOut={signOut} />
+  const menu = <PlannerMenu nav={nav} page={page} go={go} title={title} onSignOut={signOut} />
   return (
     <div className="lg:pl-64 xl:pl-72">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r bg-card/80 backdrop-blur lg:block xl:w-72">{menu}</aside>
@@ -165,7 +150,7 @@ export function Shell({ viewer }: { viewer: Profile }) {
       </header>
       <main key={page} className="p-4 sm:p-6 xl:p-8">
         {page === "aujourdhui" ? (
-          <TodayPage name={settings.name} go={go} />
+          <TodayPage settings={settings} go={go} />
         ) : page === "taches" ? (
           <TasksPage />
         ) : page === "semaine" ? (
@@ -176,6 +161,30 @@ export function Shell({ viewer }: { viewer: Profile }) {
           <GoalsPage year={settings.year} />
         ) : page === "tableau-de-bord" ? (
           <DashboardPage year={settings.year} />
+        ) : page === "universite" ? (
+          <UniversityPage />
+        ) : page === "revisions" ? (
+          <RevisionsPage />
+        ) : page === "data-science" ? (
+          <DataSciencePage />
+        ) : page === "carriere" ? (
+          <CareerPage />
+        ) : page === "budget" ? (
+          <BudgetPage />
+        ) : page === "clients" ? (
+          <ActivityPage />
+        ) : page === "contenu" ? (
+          <ContentPage />
+        ) : page === "messages" ? (
+          <MessagesPage />
+        ) : page === "repas" ? (
+          <MealsPage />
+        ) : page === "vie-spirituelle" ? (
+          <SpiritPage />
+        ) : page === "vie-personnelle" ? (
+          <PersonalPage />
+        ) : page === "journal" ? (
+          <JournalPage />
         ) : page === "bilan" ? (
           <ReviewPage />
         ) : page === "habitudes" ? (

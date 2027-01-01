@@ -60,7 +60,7 @@ export function RitualProvider({ children }: { children: ReactNode }) {
 }
 
 /** Instant courant, rafraîchi chaque seconde tant que `active`. */
-function useNow(active: boolean) {
+export function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!active) return

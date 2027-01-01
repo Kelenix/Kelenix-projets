@@ -19,7 +19,7 @@ export type CalEvent = {
   notes?: string | null
 }
 
-export const EVENT_CATEGORIES = ["Cours", "Examen", "Travail", "Rendez-vous", "Activité", "Personnel", "Famille et amis", "Santé"] as const
+export const EVENT_CATEGORIES = ["Cours", "Examen", "Travail", "Client", "Contenu", "Rendez-vous", "Activité", "Personnel", "Famille et amis", "Santé"] as const
 
 /** Un rendez-vous placé sur un jour : une série en produit un par jour concerné. */
 export type Occurrence = { id: string; date: string; event: CalEvent }
