@@ -1,7 +1,7 @@
 "use client"
 
 import { Check as CheckIcon, ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { Field } from "@/components/field"
 import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
@@ -32,11 +32,20 @@ export const toneSoft = (tone: Tone) => SOFT[tone]
 export const toneSolid = (tone: Tone) => SOLID[tone]
 
 /** En-tête de rubrique : occupe toute la largeur, les actions passent sous le titre sur téléphone. */
+/** Niveau du titre de page : `h1` dans l'agenda, `h2` quand l'écran est affiché sous le titre d'une autre page (Kelenix). */
+export const TitleLevel = createContext<"h1" | "h2">("h1")
+
+/** Titre de page, au niveau voulu par le contexte. */
+export function PageTitle({ className, children }: { className?: string; children: ReactNode }) {
+  const props = { className: cn("font-display font-semibold tracking-tight text-pl-prune", className), children }
+  return useContext(TitleLevel) === "h2" ? <h2 {...props} /> : <h1 {...props} />
+}
+
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <header className="pl-rise flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-pl-prune sm:text-4xl">{title}</h1>
+        <PageTitle className="text-3xl sm:text-4xl">{title}</PageTitle>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

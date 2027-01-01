@@ -13,7 +13,7 @@ import { useDoc, useItems, usePlanner, useToday } from "./data"
 import { useHabits } from "./habits"
 import { RitualCard } from "./ritual"
 import { QuickAdd, TaskList, TaskRow, useTaskActions } from "./tasks"
-import { AutoText, Bar, Card, Check, EmptyState, Stat } from "./ui"
+import { AutoText, Bar, Card, Check, EmptyState, PageTitle, Stat } from "./ui"
 
 type Day = { ritual_done: boolean; gratitude: string; postpone: string }
 
@@ -50,7 +50,7 @@ export function TodayPage({ settings, go, pages }: { settings: Settings; go: (pa
       <header className="pl-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-pl-rose-soft via-card to-pl-lilas-soft p-5 shadow-sm sm:p-7">
         <Sparkles aria-hidden className="absolute top-4 right-5 size-16 text-pl-rose/40" />
         <p className="text-sm font-medium text-pl-prune/70 first-letter:uppercase">{formatLong(today)}</p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-pl-prune sm:text-5xl">Bonjour {name}</h1>
+        <PageTitle className="text-3xl sm:text-5xl">Bonjour {name}</PageTitle>
         <p className="mt-1 text-sm text-pl-prune/80">Une chose à la fois : je choisis ce qui compte aujourd&apos;hui.</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
           <Stat label="Rendez-vous" value={appointments.length} tone="prune" hint={appointments.find((o) => o.event.start)?.event.start ? `Premier à ${appointments.find((o) => o.event.start)!.event.start}` : appointments.length ? "Aujourd'hui" : "Rien de prévu"} onClick={link("calendrier")} />
