@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  Target,
   UserRound,
   Users,
   Wallet,
@@ -45,6 +46,7 @@ import { FinanceSection } from "./finance/finance-section"
 import { ForgottenSessionBanner } from "./forgotten-session"
 import { MyTasksSection } from "./my-tasks"
 import { OverviewSection } from "./overview"
+import { PersonalProjectsSection } from "./personal-projects"
 import { Search } from "./search"
 import { ReportsSection } from "./reports"
 import { StatisticsSection } from "./statistics"
@@ -60,6 +62,8 @@ const NAV: { section: Section; label: string; short?: string; icon: LucideIcon; 
   { section: "reports", label: "Rapports", icon: FileSpreadsheet },
   // Espace financier personnel : réservé aux administrateurs, données privées à chacun.
   { section: "finance", label: "Finances", icon: Wallet, adminOnly: true },
+  // Projets personnels de l'année : même règle que les finances (administrateurs, données privées).
+  { section: "projets-2027", label: "Projets 2027", short: "2027", icon: Target, adminOnly: true },
 ]
 
 function useNav() {
@@ -77,6 +81,7 @@ export function Shell() {
     stats: StatisticsSection,
     reports: ReportsSection,
     finance: isOwner ? FinanceSection : OverviewSection,
+    "projets-2027": isOwner ? PersonalProjectsSection : OverviewSection,
   }[section]
 
   return (
@@ -265,7 +270,7 @@ function Topbar() {
   const title = NAV.find((n) => n.section === section)!.label
 
   const create =
-    section === "stats" || section === "reports" || section === "finance" || section === "projects"
+    section === "stats" || section === "reports" || section === "finance" || section === "projets-2027" || section === "projects"
       ? null
       : section === "clients"
         ? isOwner && { label: "Nouveau client", onClick: () => openDialog({ type: "client" }) }

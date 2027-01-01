@@ -1,6 +1,6 @@
 -- Tests RLS (pgTAP) : `pnpm test:db`. S'appuie sur les comptes de démo de seed.sql.
 begin;
-select plan(107);
+select plan(111);
 
 create temp table projects_all_for_test on commit drop as select id from public.projects;
 grant select on projects_all_for_test to authenticated;
@@ -379,12 +379,27 @@ select throws_ok(
     values ('22222222-2222-2222-2222-222222222222', 100, current_date, 'Intrus')$$,
   '42501', null, 'finances : impossible d''écrire au nom d''un autre utilisateur'
 );
+-- Projets de l'année : privés, comme les finances.
+select lives_ok(
+  $$insert into public.personal_projects (year, title, duration_value, duration_unit) values (2027, 'Projet test RLS', 3, 'weeks')$$,
+  'projets de l''année : l''administrateur ajoute un projet'
+);
+select throws_ok(
+  $$insert into public.personal_projects (year, title, duration_value) values (2027, 'Sans unité', 3)$$,
+  '23514', null, 'projets de l''année : le temps prévu exige une unité'
+);
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select is_empty($$select id from public.fin_incomes$$, 'finances : un collaborateur ne voit aucune donnée financière');
 select throws_ok(
   $$insert into public.fin_incomes (amount_cents, received_on, source) values (100, current_date, 'Test')$$,
   '42501', null, 'finances : espace réservé aux administrateurs'
 );
+
+select throws_ok(
+  $$insert into public.personal_projects (year, title) values (2027, 'Intrus')$$,
+  '42501', null, 'projets de l''année : espace réservé aux administrateurs'
+);
+select is_empty($$select id from public.personal_projects$$, 'projets de l''année : un collaborateur ne voit aucun projet');
 
 -- Projets clients : l'argent du client et les notes internes sont réservés aux administrateurs.
 select is_empty($$select project_id from public.project_billing$$, 'projets clients : un collaborateur ne voit ni budget ni notes');
