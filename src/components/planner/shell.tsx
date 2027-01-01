@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, FolderGit2, GraduationCap, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, FolderGit2, GraduationCap, ListChecks, Megaphone, MessagesSquare, PackageCheck, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, Wallet, type LucideIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import type { Profile } from "@/lib/domain"
 import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
+import { BudgetPage } from "./budget"
+import { ActivityPage, ContentPage, MessagesPage } from "./business"
 import { CalendarPage } from "./calendar"
 import { CareerPage, DataSciencePage } from "./career"
 import { DashboardPage } from "./dashboard"
@@ -31,6 +33,7 @@ const NAV = [
       { id: "taches", label: "Tâches", icon: ListChecks },
       { id: "semaine", label: "Ma semaine", icon: CalendarRange },
       { id: "calendrier", label: "Calendrier", icon: CalendarDays },
+      { id: "messages", label: "Messages et relances", icon: MessagesSquare },
     ],
   },
   {
@@ -47,6 +50,14 @@ const NAV = [
       { id: "revisions", label: "Révisions", icon: BookOpenCheck },
       { id: "data-science", label: "Data science et portfolio", icon: FolderGit2 },
       { id: "carriere", label: "Carrière et candidatures", icon: BriefcaseBusiness },
+    ],
+  },
+  { group: "Mes finances", pages: [{ id: "budget", label: "Budget et épargne", icon: Wallet }] },
+  {
+    group: "Mon activité",
+    pages: [
+      { id: "clients", label: "Clients et commandes", icon: PackageCheck },
+      { id: "contenu", label: "Contenu et partenariats", icon: Megaphone },
     ],
   },
   { group: "Mon équilibre", pages: [{ id: "habitudes", label: "Habitudes", icon: Sparkles }] },
@@ -195,6 +206,14 @@ export function Shell({ viewer }: { viewer: Profile }) {
           <DataSciencePage />
         ) : page === "carriere" ? (
           <CareerPage />
+        ) : page === "budget" ? (
+          <BudgetPage />
+        ) : page === "clients" ? (
+          <ActivityPage />
+        ) : page === "contenu" ? (
+          <ContentPage />
+        ) : page === "messages" ? (
+          <MessagesPage />
         ) : page === "bilan" ? (
           <ReviewPage />
         ) : page === "habitudes" ? (

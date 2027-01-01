@@ -3,6 +3,7 @@ import { conflicts, detachOccurrence, expand, occurrenceDates, occurrenceKey, sk
 import { addDays, addMonths, formatDate, formatWeek, monthDays, today, weekDays, weekStart } from "./dates"
 import { habitProgress, toggleCheck } from "./habits"
 import { doneCount, gap, habitsRate, monthTaskRate, stepped } from "./review"
+import { amountDue, budget, isOver, missingRecurring, moneyByMonth, netRevenue, postEvents, savedTotal, SAVING_IN, SAVING_OUT, type Operation, type Payment } from "./money"
 import { average, cfuByMonth, examEvents, needsFollowUp, parseGrade, studyHoursByMonth, type Exam } from "./studies"
 import { canStar, completionRate, isLate, nextOccurrence, priorities, reschedule, type Task } from "./tasks"
 import { displayValue, matches, parseFields, parseNumber, toCsv, type Field } from "./fields"
@@ -253,5 +254,71 @@ describe("études", () => {
     expect(needsFollowUp({ status: "Envoyée", follow_up: "2027-03-02" }, "2027-03-01")).toBe(false)
     expect(needsFollowUp({ status: "Refusée", follow_up: "2027-03-01" }, "2027-03-05")).toBe(false)
     expect(needsFollowUp({ status: "Entretien" }, "2027-03-05")).toBe(false)
+  })
+})
+
+describe("budget, épargne et activité", () => {
+  const op = (category: string, euros: number, status: Operation["status"] = "Réalisé", date = "2027-03-10", extra: Partial<Operation> = {}): Operation => ({ date, label: category, category, amount: euros * 100, status, ...extra })
+  const march = ["2027-03-01", "2027-03-31"] as const
+
+  it("vérifie le cas du cahier des charges : 1 000 € reçus, 650 € dépensés, 100 € épargnés, il reste 250 €", () => {
+    const ops = [op("Salaire et missions", 1000), op("Logement et charges", 500), op("Courses et repas", 150), op(SAVING_IN, 100)]
+    const result = budget(ops, ...march)
+    expect(result.balance.actual).toBe(35000)
+    expect(result.savings.actual).toBe(10000)
+    expect(result.available.actual).toBe(25000)
+    // Une bourse attendue ne change pas le réel ; elle apparaît seulement dans le prévu.
+    const withGrant = budget([...ops, op("Bourse ERDIS", 800, "Prévu")], ...march)
+    expect(withGrant.available.actual).toBe(25000)
+    expect(withGrant.income).toEqual({ planned: 180000, actual: 100000 })
+  })
+
+  it("ne compte pas un transfert vers l'épargne comme une dépense, et déduit les retraits", () => {
+    const result = budget([op("Salaire et missions", 500), op(SAVING_IN, 200), op(SAVING_OUT, 50)], ...march)
+    expect(result.expense.actual).toBe(0)
+    expect(result.savings.actual).toBe(15000)
+    expect(result.available.actual).toBe(35000)
+    expect(savedTotal([op(SAVING_IN, 200), op(SAVING_OUT, 50), op(SAVING_IN, 300, "Prévu")])).toBe(15000)
+  })
+
+  it("autorise un reste négatif, ignore les autres mois et signale un dépassement", () => {
+    const result = budget([op("Loisirs et autres", 80), op("Loisirs et autres", 50, "Prévu", "2027-03-02"), op("Salaire et missions", 900, "Réalisé", "2027-04-01")], ...march)
+    expect(result.available.actual).toBe(-8000)
+    const leisure = result.lines.find((l) => l.category === "Loisirs et autres")!
+    expect(leisure).toMatchObject({ planned: 13000, actual: 8000 })
+    expect(isOver(leisure, null)).toBe(false)
+    expect(isOver(leisure, 8000)).toBe(false)
+    expect(isOver(leisure, 5000)).toBe(true)
+    expect(isOver({ income: true, actual: 8000 }, 5000)).toBe(false)
+  })
+
+  it("reconduit une charge récurrente une seule fois par mois, au bon jour", () => {
+    const item = (id: string, data: Operation) => ({ id, kind: "operation", created_at: "", data })
+    const rent = item("r1", op("Logement et charges", 400, "Réalisé", "2027-01-31", { recurring: true }))
+    const once = item("o1", op("Loisirs et autres", 20, "Réalisé", "2027-01-15"))
+    expect(missingRecurring([rent, once], "2027-02")).toEqual([{ ...rent.data, series: "r1", status: "Prévu", date: "2027-02-28" }])
+    const february = item("r2", { ...rent.data, series: "r1", date: "2027-02-28", status: "Prévu" })
+    expect(missingRecurring([rent, february], "2027-02")).toEqual([])
+    expect(missingRecurring([rent, february], "2027-03").map((o) => o.date)).toEqual(["2027-03-28"])
+    expect(missingRecurring([rent], "2027-01")).toEqual([])
+  })
+
+  it("totalise par mois les dépenses payées et l'épargne nette", () => {
+    expect(moneyByMonth([op("Transports", 40), op("Transports", 10, "Prévu"), op(SAVING_IN, 100), op(SAVING_OUT, 30), op("Salaire et missions", 900)])).toEqual({ spent: { "2027-03": 40 }, saved: { "2027-03": 70 } })
+  })
+
+  it("distingue le chiffre d'affaires encaissé du montant encore dû", () => {
+    const pay = (type: Payment["type"], euros: number, order: string | null = "c1", date = "2027-03-05"): Payment => ({ date, order, type, amount: euros * 100 })
+    const payments = [pay("Acompte", 60), pay("Solde", 100), pay("Remboursement", 20), pay("Acompte", 50, "c2", "2027-04-01")]
+    expect(netRevenue(payments, ...march)).toBe(14000)
+    const order = (status: string) => ({ id: "c1", kind: "order", created_at: "", data: { ref: "Client A", price: 20000, status } })
+    expect(amountDue(order("Livrée"), payments)).toBe(6000)
+    expect(amountDue(order("Annulée"), payments)).toBe(0)
+    expect(amountDue(order("Livrée"), [...payments, pay("Solde", 500)])).toBe(0)
+  })
+
+  it("reporte les publications datées dans le calendrier", () => {
+    const post = (id: string, date: string | null) => ({ id, kind: "post", created_at: "", data: { topic: "Routine d'étude", platform: "Instagram", date } })
+    expect(postEvents([post("p1", "2027-03-12"), post("p2", null)]).map((e) => [e.id, e.data.title, e.data.date])).toEqual([["post:p1", "Publication : Routine d'étude", "2027-03-12"]])
   })
 })

@@ -143,17 +143,53 @@ test("agenda : rendez-vous en série, occurrence retirée, objectif atteint et �
   await expect(page.getByLabel("Heures de révision, écart")).toHaveText("—")
 })
 
+/** Supprime un élément d'une liste, avec confirmation. */
+async function removeItem(page: Page, name: string) {
+  await page.getByRole("button", { name: `Actions pour « ${name} »` }).click()
+  await page.getByRole("menuitem", { name: "Supprimer" }).click()
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click()
+  await expect(page.getByText(name)).toHaveCount(0)
+}
+
+test("budget : 1 000 € reçus, 650 € dépensés, 100 € épargnés, il reste 250 € ; une bourse attendue n'y change rien", async ({ page }) => {
+  const stamp = Date.now()
+  const operations = [
+    { label: `Mission e2e ${stamp}`, amount: "1000", category: "Salaire et missions", status: "Réalisé" },
+    { label: `Loyer e2e ${stamp}`, amount: "650", category: "Logement et charges", status: "Réalisé" },
+    { label: `Épargne e2e ${stamp}`, amount: "100", category: "Versement vers l'épargne", status: "Réalisé" },
+  ]
+  const grant = { label: `Bourse e2e ${stamp}`, amount: "800", category: "Bourse ERDIS", status: "Prévu" }
+  const add = async (operation: (typeof operations)[number]) => {
+    await page.getByRole("button", { name: "Nouvelle opération" }).click()
+    const dialog = page.getByRole("dialog", { name: "Nouvelle opération" })
+    await dialog.getByLabel("Libellé").fill(operation.label)
+    await dialog.getByLabel("Montant (€)").fill(operation.amount)
+    await dialog.getByLabel("Catégorie").selectOption(operation.category)
+    await dialog.getByLabel("Statut").selectOption(operation.status)
+    await dialog.getByRole("button", { name: "Enregistrer" }).click()
+    await expect(page.getByRole("listitem").filter({ hasText: operation.label })).toBeVisible()
+  }
+  await loginPersonal(page)
+
+  // Un mois lointain, vide, pour vérifier les totaux sans dépendre des autres parcours.
+  await menu(page).getByRole("button", { name: "Budget et épargne", exact: true }).click()
+  for (let i = 0; i < 9; i++) await page.getByRole("button", { name: "Mois suivant" }).click()
+  for (const operation of operations) await add(operation)
+  const available = page.getByText(/^250,00\s€$/).first()
+  await expect(available).toBeVisible()
+  await add(grant)
+  await expect(available).toBeVisible()
+  await expect(page.getByRole("listitem").filter({ hasText: grant.label }).getByText("Prévu", { exact: true })).toBeVisible()
+
+  for (const operation of [...operations, grant]) await removeItem(page, operation.label)
+})
+
 test("études et carrière : examen validé reporté au calendrier, candidature à relancer", async ({ page }) => {
   const stamp = Date.now()
   const subject = `Matière e2e ${stamp}`
   const role = `Poste e2e ${stamp}`
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date())
-  const remove = async (name: string) => {
-    await page.getByRole("button", { name: `Actions pour « ${name} »` }).click()
-    await page.getByRole("menuitem", { name: "Supprimer" }).click()
-    await page.getByRole("button", { name: "Supprimer", exact: true }).click()
-    await expect(page.getByText(name)).toHaveCount(0)
-  }
+  const remove = (name: string) => removeItem(page, name)
   await loginPersonal(page)
 
   // Examen validé avec mention : la note « 30L » est conservée et l'épreuve rejoint le calendrier.

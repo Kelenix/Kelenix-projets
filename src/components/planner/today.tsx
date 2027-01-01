@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button"
 import { addDays, formatLong, weekDays } from "@/lib/planner/dates"
 import { habitProgress, toggleCheck } from "@/lib/planner/habits"
 import { compareTasks, isLate, isOpen, MAX_PRIORITIES, priorities } from "@/lib/planner/tasks"
+import { formatEuros } from "@/lib/planner/fields"
+import { cn } from "@/lib/utils"
+import { useMonthAvailable } from "./budget"
 import { DayEvents, useEventActions, useOccurrences } from "./calendar"
 import { useDoc, usePlanner, useToday } from "./data"
 import { useHabits } from "./habits"
@@ -14,7 +17,7 @@ import { AutoText, Bar, Card, Check, EmptyState, Stat } from "./ui"
 
 type Day = { ritual_done: boolean; gratitude: string; postpone: string }
 
-export function TodayPage({ name, go }: { name: string; go: (page: "taches" | "habitudes" | "calendrier") => void }) {
+export function TodayPage({ name, go }: { name: string; go: (page: "taches" | "habitudes" | "calendrier" | "budget") => void }) {
   const today = useToday()
   const { patch } = usePlanner()
   const { actions, dialogs, tasks } = useTaskActions()
@@ -30,6 +33,7 @@ export function TodayPage({ name, go }: { name: string; go: (page: "taches" | "h
   const upcoming = sorted.filter((t) => isOpen(t.data) && !!t.data.date && t.data.date > today && t.data.date <= addDays(today, 7))
   const habitsToday = habits.filter((h) => h.data.checks?.includes(today)).length
   const week = weekDays(today)
+  const available = useMonthAvailable()
   const { actions: events, dialog: eventDialog } = useEventActions()
   const { list: appointments } = useOccurrences(today, today)
 
@@ -40,12 +44,13 @@ export function TodayPage({ name, go }: { name: string; go: (page: "taches" | "h
         <p className="text-sm font-medium text-pl-prune/70 first-letter:uppercase">{formatLong(today)}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-pl-prune sm:text-5xl">Bonjour {name}</h1>
         <p className="mt-1 text-sm text-pl-prune/80">Une chose à la fois : je choisis ce qui compte aujourd&apos;hui.</p>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <div className={cn("mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3", available === null ? "xl:grid-cols-5" : "xl:grid-cols-6")}>
           <Stat label="Rendez-vous" value={appointments.length} tone="prune" hint={appointments.find((o) => o.event.start)?.event.start ? `Premier à ${appointments.find((o) => o.event.start)!.event.start}` : "Aujourd'hui"} />
           <Stat label="À faire aujourd'hui" value={openToday.length} tone="lilas" hint={doneToday.length ? `${doneToday.length} déjà faite${doneToday.length > 1 ? "s" : ""}` : "C'est parti"} />
           <Stat label="En retard" value={late.length} tone="rose" hint={late.length ? "À ramener ou à reporter" : "Rien en retard"} />
           <Stat label="Habitudes du jour" value={`${habitsToday}/${habits.length}`} tone="sauge" hint="Cochées aujourd'hui" />
           <Stat label="Rituel du matin" value={day.ritual_done ? "Fait" : "À faire"} tone="jaune" hint="15 minutes" />
+          {available !== null && <Stat label="Reste ce mois" value={formatEuros(available)} tone={available < 0 ? "rose" : "sauge"} hint="Budget : solde moins épargne" />}
         </div>
       </header>
 
