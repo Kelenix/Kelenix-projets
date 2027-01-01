@@ -19,6 +19,7 @@ import {
 } from "@/lib/planner/calendar"
 import { addDays, addMonths, DAY_NAMES, DAY_SHORT, formatDate, formatLong, formatMonth, formatWeek, MONTH_NAMES, monthDays, monthOf, weekdayIndex, weekDays, weekStart } from "@/lib/planner/dates"
 import type { Field } from "@/lib/planner/fields"
+import { postEvents, type Post } from "@/lib/planner/money"
 import type { Data, Item } from "@/lib/planner/store"
 import { examEvents, isDerived, type Exam } from "@/lib/planner/studies"
 import { REPEAT_LABELS, type Repeat, type Task } from "@/lib/planner/tasks"
@@ -55,10 +56,11 @@ type Editing = { item?: Item<CalEvent>; date: string; single?: boolean }
 export function useOccurrences(from: string, to: string) {
   const events = useItems<CalEvent>(EVENT_KIND)
   const exams = useItems<Exam>("exam")
+  const posts = useItems<Post>("post")
   return useMemo(() => {
-    const list = expand([...events, ...examEvents(exams)], from, to)
+    const list = expand([...events, ...examEvents(exams), ...postEvents(posts)], from, to)
     return { list, clashing: conflicts(list) }
-  }, [events, exams, from, to])
+  }, [events, exams, posts, from, to])
 }
 
 /** Ajout, modification et suppression d'un rendez-vous : pour une série, une occurrence ou toute la série. */
@@ -121,7 +123,7 @@ export function EventRow({ occurrence, clash, actions }: { occurrence: Occurrenc
             </Chip>
           )}
           {event.category && <Chip tone="sauge">{event.category}</Chip>}
-          {isDerived(occurrence.id) && <Chip tone="jaune">Depuis mes examens</Chip>}
+          {isDerived(occurrence.id) && <Chip tone="jaune">{occurrence.id.startsWith("post:") ? "Depuis mon calendrier éditorial" : "Depuis mes examens"}</Chip>}
           {event.place && (
             <Chip tone="jaune">
               <MapPin className="size-3" /> {event.place}

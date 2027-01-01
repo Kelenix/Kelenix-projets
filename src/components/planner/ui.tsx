@@ -119,13 +119,18 @@ export function Bar({ value, label, tone = "sauge", className }: { value: number
 }
 
 /** Indicateur chiffré d'un résumé. */
-export function Stat({ label, value, tone, hint }: { label: string; value: ReactNode; tone: Tone; hint?: ReactNode }) {
+export function Stat({ label, value, tone, hint, onClick }: { label: string; value: ReactNode; tone: Tone; hint?: ReactNode; onClick?: () => void }) {
+  const Tag = onClick ? "button" : "div"
   return (
-    <div className={cn("rounded-2xl p-4 transition-transform hover:-translate-y-0.5", SOFT[tone])}>
-      <p className="text-xs font-medium text-pl-prune/70">{label}</p>
-      <p className="font-display text-3xl font-semibold text-pl-prune tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-pl-prune/70">{hint}</p>}
-    </div>
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn("block rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5", onClick && "cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50", SOFT[tone])}
+    >
+      <span className="block text-xs font-medium text-pl-prune/70">{label}</span>
+      <span className="block font-display text-3xl font-semibold text-pl-prune tabular-nums">{value}</span>
+      {hint && <span className="block text-xs text-pl-prune/70">{hint}</span>}
+    </Tag>
   )
 }
 

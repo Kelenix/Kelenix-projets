@@ -20,7 +20,8 @@ test("compte personnel : arrive sur son agenda et ne voit rien de Kelenix", asyn
   await expect(page).toHaveTitle("Life Planner")
   await expect(page.getByText("Paola's Life Planner 2027").first()).toBeVisible()
   await expect(page.getByRole("navigation", { name: "Navigation principale" })).toHaveCount(0)
-  await expect(page.getByText("Finances")).toHaveCount(0)
+  // Libellé exact de la rubrique Kelenix : l'agenda a son propre groupe « Mes finances ».
+  await expect(page.getByText("Finances", { exact: true })).toHaveCount(0)
 
   // Une adresse de l'espace Kelenix ramène toujours à l'agenda.
   await page.goto("/?s=finances")
@@ -143,17 +144,53 @@ test("agenda : rendez-vous en série, occurrence retirée, objectif atteint et �
   await expect(page.getByLabel("Heures de révision, écart")).toHaveText("—")
 })
 
+/** Supprime un élément d'une liste, avec confirmation. */
+async function removeItem(page: Page, name: string) {
+  await page.getByRole("button", { name: `Actions pour « ${name} »` }).click()
+  await page.getByRole("menuitem", { name: "Supprimer" }).click()
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click()
+  await expect(page.getByText(name)).toHaveCount(0)
+}
+
+test("budget : 1 000 € reçus, 650 € dépensés, 100 € épargnés, il reste 250 € ; une bourse attendue n'y change rien", async ({ page }) => {
+  const stamp = Date.now()
+  const operations = [
+    { label: `Mission e2e ${stamp}`, amount: "1000", category: "Salaire et missions", status: "Réalisé" },
+    { label: `Loyer e2e ${stamp}`, amount: "650", category: "Logement et charges", status: "Réalisé" },
+    { label: `Épargne e2e ${stamp}`, amount: "100", category: "Versement vers l'épargne", status: "Réalisé" },
+  ]
+  const grant = { label: `Bourse e2e ${stamp}`, amount: "800", category: "Bourse ERDIS", status: "Prévu" }
+  const add = async (operation: (typeof operations)[number]) => {
+    await page.getByRole("button", { name: "Nouvelle opération" }).click()
+    const dialog = page.getByRole("dialog", { name: "Nouvelle opération" })
+    await dialog.getByLabel("Libellé").fill(operation.label)
+    await dialog.getByLabel("Montant (€)").fill(operation.amount)
+    await dialog.getByLabel("Catégorie").selectOption(operation.category)
+    await dialog.getByLabel("Statut").selectOption(operation.status)
+    await dialog.getByRole("button", { name: "Enregistrer" }).click()
+    await expect(page.getByRole("listitem").filter({ hasText: operation.label })).toBeVisible()
+  }
+  await loginPersonal(page)
+
+  // Un mois lointain, vide, pour vérifier les totaux sans dépendre des autres parcours.
+  await menu(page).getByRole("button", { name: "Budget et épargne", exact: true }).click()
+  for (let i = 0; i < 9; i++) await page.getByRole("button", { name: "Mois suivant" }).click()
+  for (const operation of operations) await add(operation)
+  const available = page.getByText(/^250,00\s€$/).first()
+  await expect(available).toBeVisible()
+  await add(grant)
+  await expect(available).toBeVisible()
+  await expect(page.getByRole("listitem").filter({ hasText: grant.label }).getByText("Prévu", { exact: true })).toBeVisible()
+
+  for (const operation of [...operations, grant]) await removeItem(page, operation.label)
+})
+
 test("études et carrière : examen validé reporté au calendrier, candidature à relancer", async ({ page }) => {
   const stamp = Date.now()
   const subject = `Matière e2e ${stamp}`
   const role = `Poste e2e ${stamp}`
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date())
-  const remove = async (name: string) => {
-    await page.getByRole("button", { name: `Actions pour « ${name} »` }).click()
-    await page.getByRole("menuitem", { name: "Supprimer" }).click()
-    await page.getByRole("button", { name: "Supprimer", exact: true }).click()
-    await expect(page.getByText(name)).toHaveCount(0)
-  }
+  const remove = (name: string) => removeItem(page, name)
   await loginPersonal(page)
 
   // Examen validé avec mention : la note « 30L » est conservée et l'épreuve rejoint le calendrier.
@@ -189,6 +226,51 @@ test("études et carrière : examen validé reporté au calendrier, candidature 
   await expect(page.getByRole("listitem").filter({ hasText: role }).getByText("À relancer")).toBeVisible()
   await expect(page.getByText(/candidatures? à relancer aujourd'hui/)).toBeVisible()
   await remove(role)
+})
+
+test("journal, rubriques et sauvegarde : page retrouvée, rubrique masquée, fichier invalide refusé, restauration fidèle", async ({ page }) => {
+  const moment = `Moment e2e ${Date.now()}`
+  const settings = () => menu(page).getByRole("button", { name: "Réglages", exact: true }).click()
+  const fileInput = page.getByLabel("Fichier de sauvegarde à restaurer")
+  await loginPersonal(page)
+
+  // Une rubrique masquée disparaît du menu, puis revient.
+  await settings()
+  const shown = page.getByRole("checkbox", { name: "Afficher « Habitudes » dans le menu" })
+  await shown.click()
+  await expect(menu(page).getByRole("button", { name: "Habitudes", exact: true })).toHaveCount(0)
+  await shown.click()
+  await expect(menu(page).getByRole("button", { name: "Habitudes", exact: true })).toBeVisible()
+  await page.waitForLoadState("networkidle")
+
+  // Sauvegarde de l'agenda tel qu'il est maintenant.
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger ma sauvegarde (JSON)" }).click()])
+  const backup = await download.path()
+
+  // Un fichier invalide est refusé sans rien modifier.
+  await fileInput.setInputFiles({ name: "invalide.json", mimeType: "application/json", buffer: Buffer.from("ceci n'est pas une sauvegarde") })
+  await expect(page.getByRole("alert").filter({ hasText: "L'agenda n'a pas été modifié." })).toBeVisible()
+
+  // Une page de journal écrite après la sauvegarde se retrouve par mot-clé.
+  await menu(page).getByRole("button", { name: "Mon journal", exact: true }).click()
+  const field = page.getByRole("textbox", { name: "Le moment que je veux garder" })
+  await field.fill(moment)
+  await field.blur()
+  await page.waitForLoadState("networkidle")
+  await page.getByLabel("Rechercher dans mon journal").fill(moment)
+  await expect(page.getByRole("button").filter({ hasText: moment })).toBeVisible()
+
+  // La restauration remet l'agenda dans l'état de la sauvegarde : la page écrite depuis n'y est plus.
+  await settings()
+  await fileInput.setInputFiles(backup)
+  await expect(page.getByText(/^Aperçu de la sauvegarde/)).toBeVisible()
+  await page.getByRole("button", { name: "Remplacer mon agenda par cette sauvegarde" }).click()
+  await page.getByRole("button", { name: "Remplacer", exact: true }).click()
+  await expect(page.getByText("Agenda restauré.")).toBeVisible()
+  await menu(page).getByRole("button", { name: "Mon journal", exact: true }).click()
+  await expect(page.getByRole("textbox", { name: "Le moment que je veux garder" })).toHaveValue("")
+  await page.reload()
+  await expect(page.getByRole("textbox", { name: "Le moment que je veux garder" })).toHaveValue("")
 })
 
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
