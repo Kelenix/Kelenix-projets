@@ -6,6 +6,7 @@ import { addDays, MONTH_NAMES, monthDays, monthOf, weekDays } from "@/lib/planne
 import { formatNumber, parseNumber } from "@/lib/planner/fields"
 import type { Habit } from "@/lib/planner/habits"
 import { doneCount, habitsRate, monthTaskRate, stepped } from "@/lib/planner/review"
+import { cfuByMonth, studyHoursByMonth, type Exam, type Session } from "@/lib/planner/studies"
 import { completionRate, isLate, isOpen, type Task } from "@/lib/planner/tasks"
 import { cn } from "@/lib/utils"
 import { useItems, usePlanner, useToday } from "./data"
@@ -55,8 +56,15 @@ export function DashboardPage({ year }: { year: number }) {
   const habitRate = rates.length ? Math.round((rates.reduce((a, b) => a + b, 0) / rates.length) * 10) / 10 : null
 
   const months = byKind.get("month") ?? []
+  // Sans saisie, les heures d'étude viennent des séances et les CFU des examens validés.
+  const sessions = useItems<Session>("session").map((s) => s.data)
+  const exams = useItems<Exam>("exam").map((e) => e.data)
+  const computed: Record<string, Record<string, number>> = { study_hours: studyHoursByMonth(sessions), cfu: cfuByMonth(exams) }
+  const entered = (id: string, key: string) => parseNumber(String(months.find((d) => d.data.key === id)?.data[key] ?? ""))
   const totals = INDICATORS.map(({ key }) => {
-    const values = months.filter((m) => String(m.data.key).startsWith(`${year}-`)).map((m) => parseNumber(String(m.data[key] ?? ""))).filter((v): v is number => v !== null)
+    const values = MONTH_NAMES.map((_, m) => `${year}-${String(m + 1).padStart(2, "0")}`)
+      .map((id) => entered(id, key) ?? computed[key]?.[id] ?? null)
+      .filter((v): v is number => v !== null)
     return values.length ? values.reduce((a, b) => a + b, 0) : null
   })
 
@@ -74,7 +82,7 @@ export function DashboardPage({ year }: { year: number }) {
         <Stat label="Objectifs atteints" value={`${goals.done}/${goals.total}`} tone="prune" hint={`En ${year}`} />
       </div>
 
-      <Card title={`Mes indicateurs mensuels de ${year}`} tone="sauge" icon={<ChartNoAxesColumn />} delay={1} description="En fin de mois, je reporte mes résultats. Une case vide indique une donnée manquante ; je garde le zéro pour un résultat mesuré.">
+      <Card title={`Mes indicateurs mensuels de ${year}`} tone="sauge" icon={<ChartNoAxesColumn />} delay={1} description="En fin de mois, je reporte mes résultats. Une case vide indique une donnée manquante ; je garde le zéro pour un résultat mesuré. En grisé : heures étudiées et CFU déduits de mes séances et de mes examens validés.">
         <div className="space-y-2">
           <div aria-hidden className="hidden gap-2 px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase lg:grid lg:grid-cols-[8rem_minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]">
             <span>Mois</span>
@@ -101,7 +109,7 @@ export function DashboardPage({ year }: { year: number }) {
                       id={`${id}-${indicator.key}`}
                       rows={1}
                       label={`${indicator.label}, ${name.toLowerCase()}`}
-                      placeholder="—"
+                      placeholder={computed[indicator.key]?.[id] === undefined ? "—" : formatNumber(computed[indicator.key]![id]!)}
                       value={doc[indicator.key] as string | undefined}
                       onSave={(value) => setDoc("month", id, { [indicator.key]: value })}
                     />

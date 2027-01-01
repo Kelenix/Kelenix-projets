@@ -3,6 +3,7 @@ import { conflicts, detachOccurrence, expand, occurrenceDates, occurrenceKey, sk
 import { addDays, addMonths, formatDate, formatWeek, monthDays, today, weekDays, weekStart } from "./dates"
 import { habitProgress, toggleCheck } from "./habits"
 import { doneCount, gap, habitsRate, monthTaskRate, stepped } from "./review"
+import { average, cfuByMonth, examEvents, needsFollowUp, parseGrade, studyHoursByMonth, type Exam } from "./studies"
 import { canStar, completionRate, isLate, nextOccurrence, priorities, reschedule, type Task } from "./tasks"
 import { displayValue, matches, parseFields, parseNumber, toCsv, type Field } from "./fields"
 import { elapsed, formatClock, newTimer, pause, remaining, RITUAL_MINUTES, RITUAL_STEPS, skipStep, start, stepIndex } from "./timer"
@@ -200,5 +201,57 @@ describe("bilans et tableau de bord", () => {
     const week = weekDays("2027-01-04")
     expect(habitsRate([{ target: 4, checks: week.slice(0, 3) }, { target: 2, checks: week.slice(0, 5) }], week)).toBe(83.3)
     expect(habitsRate([], week)).toBeNull()
+  })
+})
+
+describe("études", () => {
+  const exam = (grade: string | null, cfu: number | null, status: Exam["status"] = "Validé", date = "2027-02-10"): Exam => ({ subject: "Matière", grade, cfu, status, date })
+
+  it("lit une note sur 30 et la mention 30L", () => {
+    expect(parseGrade("28")).toEqual({ value: 28, lode: false })
+    expect(parseGrade("27,5")).toEqual({ value: 27.5, lode: false })
+    expect(parseGrade("30L")).toEqual({ value: 30, lode: true })
+    expect(parseGrade("30 e lode", 31)).toEqual({ value: 31, lode: true })
+    expect(parseGrade("31")).toBeNull()
+    expect(parseGrade("")).toBeNull()
+    expect(parseGrade("bien")).toBeNull()
+  })
+
+  it("calcule la moyenne pondérée du cahier des charges : 28 sur 6 CFU et 30L sur 9 CFU", () => {
+    expect(average([exam("28", 6), exam("30L", 9)])).toEqual({ products: 438, cfu: 15, validatedCfu: 15, lodes: 1, average: 29.2 })
+  })
+
+  it("ne compte que les examens validés, notés, aux crédits positifs", () => {
+    const stats = average([exam("28", 6), exam("30", 9, "Passé"), exam("25", 0), exam(null, 3), exam("30L", 6, "Prévu")])
+    expect(stats).toMatchObject({ cfu: 6, validatedCfu: 9, lodes: 0, average: 28 })
+  })
+
+  it("laisse la moyenne vide sans crédit noté et applique la convention choisie pour la mention", () => {
+    expect(average([]).average).toBeNull()
+    expect(average([exam(null, 6)]).average).toBeNull()
+    expect(average([exam("30L", 6), exam("28", 6)], 32).average).toBe(30)
+  })
+
+  it("reporte l'épreuve et la date limite d'inscription dans le calendrier", () => {
+    const item = { id: "e1", kind: "exam", created_at: "", data: { subject: "Stats", date: "2027-02-10", time: "09:00", enroll_by: "2027-01-31", status: "Prévu" } as Exam }
+    const events = examEvents([item])
+    expect(events.map((e) => [e.id, e.data.date, e.data.start])).toEqual([
+      ["exam:e1", "2027-02-10", "09:00"],
+      ["enroll:e1", "2027-01-31", undefined],
+    ])
+    expect(examEvents([{ ...item, data: { ...item.data, status: "Validé" } }])).toHaveLength(1)
+    expect(examEvents([{ ...item, data: { subject: "Sans date" } }])).toEqual([])
+  })
+
+  it("additionne par mois les heures étudiées et les CFU acquis", () => {
+    expect(studyHoursByMonth([{ course: "a", date: "2027-03-02", actual: 90 }, { course: "b", date: "2027-03-20", actual: 45 }, { course: "c", date: "2027-04-01", actual: null }])).toEqual({ "2027-03": 2.3 })
+    expect(cfuByMonth([exam("28", 6), exam("30L", 9, "Validé", "2027-06-15"), exam("30", 9, "Passé")])).toEqual({ "2027-02": 6, "2027-06": 9 })
+  })
+
+  it("signale une relance due seulement pour une candidature en attente", () => {
+    expect(needsFollowUp({ status: "Envoyée", follow_up: "2027-03-01" }, "2027-03-01")).toBe(true)
+    expect(needsFollowUp({ status: "Envoyée", follow_up: "2027-03-02" }, "2027-03-01")).toBe(false)
+    expect(needsFollowUp({ status: "Refusée", follow_up: "2027-03-01" }, "2027-03-05")).toBe(false)
+    expect(needsFollowUp({ status: "Entretien" }, "2027-03-05")).toBe(false)
   })
 })

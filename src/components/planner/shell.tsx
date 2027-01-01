@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarRange, ChartNoAxesColumn, Check, ClipboardCheck, CloudOff, Flower2, FolderGit2, GraduationCap, ListChecks, Loader2, LogOut, Menu, Settings as SettingsIcon, Sparkles, SunMedium, Target, type LucideIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import type { Profile } from "@/lib/domain"
 import { getSupabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { CalendarPage } from "./calendar"
+import { CareerPage, DataSciencePage } from "./career"
 import { DashboardPage } from "./dashboard"
 import { usePlanner } from "./data"
 import { GoalsPage } from "./goals"
@@ -18,6 +19,7 @@ import { ReviewPage } from "./review"
 import { plannerTitle, useSettings } from "./settings"
 import { SettingsPage } from "./settings-page"
 import { TasksPage } from "./tasks"
+import { RevisionsPage, UniversityPage } from "./studies"
 import { TodayPage } from "./today"
 import { WeekPage } from "./week"
 
@@ -36,6 +38,15 @@ const NAV = [
     pages: [
       { id: "objectifs", label: "Objectifs", icon: Target },
       { id: "tableau-de-bord", label: "Tableau de bord", icon: ChartNoAxesColumn },
+    ],
+  },
+  {
+    group: "Mes études et ma carrière",
+    pages: [
+      { id: "universite", label: "Université et examens", icon: GraduationCap },
+      { id: "revisions", label: "Révisions", icon: BookOpenCheck },
+      { id: "data-science", label: "Data science et portfolio", icon: FolderGit2 },
+      { id: "carriere", label: "Carrière et candidatures", icon: BriefcaseBusiness },
     ],
   },
   { group: "Mon équilibre", pages: [{ id: "habitudes", label: "Habitudes", icon: Sparkles }] },
@@ -176,6 +187,14 @@ export function Shell({ viewer }: { viewer: Profile }) {
           <GoalsPage year={settings.year} />
         ) : page === "tableau-de-bord" ? (
           <DashboardPage year={settings.year} />
+        ) : page === "universite" ? (
+          <UniversityPage />
+        ) : page === "revisions" ? (
+          <RevisionsPage />
+        ) : page === "data-science" ? (
+          <DataSciencePage />
+        ) : page === "carriere" ? (
+          <CareerPage />
         ) : page === "bilan" ? (
           <ReviewPage />
         ) : page === "habitudes" ? (

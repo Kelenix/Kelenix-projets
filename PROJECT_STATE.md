@@ -40,7 +40,8 @@
 | Inc-10 | Projets 2027 : projets personnels de l'année, temps prévu, case « réalisé » | ADR-036 | P1 | ✅ |
 | Inc-11 | Espace personnel (Life Planner), lot 1 : type de compte, cloisonnement, thème, Aujourd'hui, tâches, rituel de 15 min, habitudes, réglages | ADR-037 | P0 | ✅ code ; tests RLS et e2e vérifiés par la CI (Docker absent du poste) |
 | Inc-12 | Espace personnel, lot 2 : calendrier (jour, semaine, mois, année, séries, conflits), ma semaine, objectifs et étapes par trimestre, tableau de bord, bilan de la semaine | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
-| Inc-13 | Espace personnel, lots 3 à 5 : études et carrière ; budget, clients, contenu ; repas, vie spirituelle et personnelle, journal, export et restauration, rubriques masquables | ADR-037 | P0 | ⏳ |
+| Inc-13 | Espace personnel, lot 3 : université et examens (moyenne pondérée, mention 30L, échéances reportées au calendrier), révisions (minuteur, entraînement question par question, carnet d'erreurs), data science et portfolio, carrière et candidatures | ADR-037 | P0 | ✅ code ; e2e vérifié par la CI |
+| Inc-14 | Espace personnel, lots 4 et 5 : budget, clients, contenu ; repas, vie spirituelle et personnelle, journal, export et restauration, rubriques masquables | ADR-037 | P0 | ⏳ |
 
 ## Limites connues (V1)
 

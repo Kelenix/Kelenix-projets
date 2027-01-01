@@ -143,6 +143,54 @@ test("agenda : rendez-vous en série, occurrence retirée, objectif atteint et �
   await expect(page.getByLabel("Heures de révision, écart")).toHaveText("—")
 })
 
+test("études et carrière : examen validé reporté au calendrier, candidature à relancer", async ({ page }) => {
+  const stamp = Date.now()
+  const subject = `Matière e2e ${stamp}`
+  const role = `Poste e2e ${stamp}`
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date())
+  const remove = async (name: string) => {
+    await page.getByRole("button", { name: `Actions pour « ${name} »` }).click()
+    await page.getByRole("menuitem", { name: "Supprimer" }).click()
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click()
+    await expect(page.getByText(name)).toHaveCount(0)
+  }
+  await loginPersonal(page)
+
+  // Examen validé avec mention : la note « 30L » est conservée et l'épreuve rejoint le calendrier.
+  await menu(page).getByRole("button", { name: "Université et examens", exact: true }).click()
+  await page.getByRole("button", { name: "Nouvelle matière" }).click()
+  const exam = page.getByRole("dialog", { name: "Nouvelle matière" })
+  await exam.getByLabel("Matière", { exact: true }).fill(subject)
+  await exam.getByLabel("Statut").selectOption("Validé")
+  await exam.getByLabel("CFU").fill("9")
+  await exam.getByLabel("Note /30").fill("30L")
+  await exam.getByLabel("Date de l'examen").fill(today)
+  await exam.getByRole("button", { name: "Enregistrer" }).click()
+  const row = page.getByRole("listitem").filter({ hasText: subject })
+  await expect(row.getByText("30L", { exact: true })).toBeVisible()
+  await expect(page.getByText("Aucun examen validé et noté")).toHaveCount(0)
+
+  await menu(page).getByRole("button", { name: "Aujourd'hui", exact: true }).click()
+  const appointments = page.getByRole("region", { name: "Mes rendez-vous" })
+  await expect(appointments.getByText(`Examen : ${subject}`)).toBeVisible()
+  await expect(appointments.getByText("Depuis mes examens")).toBeVisible()
+
+  await menu(page).getByRole("button", { name: "Université et examens", exact: true }).click()
+  await remove(subject)
+
+  // Candidature envoyée dont la relance tombe aujourd'hui.
+  await menu(page).getByRole("button", { name: "Carrière et candidatures", exact: true }).click()
+  await page.getByRole("button", { name: "Nouvelle candidature" }).click()
+  const application = page.getByRole("dialog", { name: "Nouvelle candidature" })
+  await application.getByLabel("Entreprise et poste").fill(role)
+  await application.getByLabel("Statut").selectOption("Envoyée")
+  await application.getByLabel("Relance le").fill(today)
+  await application.getByRole("button", { name: "Enregistrer" }).click()
+  await expect(page.getByRole("listitem").filter({ hasText: role }).getByText("À relancer")).toBeVisible()
+  await expect(page.getByText(/candidatures? à relancer aujourd'hui/)).toBeVisible()
+  await remove(role)
+})
+
 test("équipe : l'administrateur voit le compte personnel, sans pouvoir en changer le type", async ({ page }) => {
   await login(page, OWNER)
   await page.getByRole("button", { name: "Équipe et paramètres" }).first().click()
